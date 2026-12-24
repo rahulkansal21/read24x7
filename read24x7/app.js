@@ -6,7 +6,7 @@ const { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } =
 const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD6l_sgglUFupFJyXUO-kjnrF2i_VJD8cU",
+  apiKey: "AIzaSyD6L_sggLUFupFJyXUO-kjnrF2i_VJD8cU",
   authDomain: "read24x7-148e1.firebaseapp.com",
   projectId: "read24x7-148e1",
   storageBucket: "read24x7-148e1.firebasestorage.app",

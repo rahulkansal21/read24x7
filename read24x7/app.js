@@ -6,14 +6,13 @@ const { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } =
 const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD6l_sggluFupFjyXUO-kjnrf2i_VJD8cU",
-  authDomain: atob("cmVhZDI0eDctMTQ4ZTEuZmlyZWJhc2VhcHAuY29t"),
+  apiKey: "AIzaSyD6l_sgglUFupFJyXUO-kjnrF2i_VJD8cU",
+  authDomain: "read24x7-148e1.firebaseapp.com",
   projectId: "read24x7-148e1",
-  storageBucket: atob("cmVhZDI0eDctMTQ4ZTEuZmlyZWJhc2VzdG9yYWdlLmFwcA=="),
+  storageBucket: "read24x7-148e1.firebasestorage.app",
   messagingSenderId: "170528800859",
   appId: "1:170528800859:web:600453eb544e186de7bf7e"
 };
-
 // Navigation & Filters
 document.getElementById('navControls').innerHTML = '<button class="btn" id="openUploadBtn" style="display:none;">+ Add Quote / Book</button> <button class="btn btn-outline" id="openAuthBtn">Login / Sign Up</button> <button class="btn btn-outline" id="logoutBtn" style="display:none;">Logout</button>';
 

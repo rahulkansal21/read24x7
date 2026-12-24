@@ -3,159 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>read24x7 — Quotes & Book Library</title>
+  <title>read24x7 — Daily Notes, Quotes &amp; Book Library</title>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
-      --bg-paper: #F8F6FF;
+      --bg-body: #FDF8F5;
       --bg-card: #FFFFFF;
-      --text-ink: #1E1B2E;
-      --text-muted: #5C5775;
-      --accent-leather: #6C3CE9;
-      --accent-hover: #5326C9;
-      --grad-primary: linear-gradient(135deg, #6C3CE9 0%, #E04F5F 50%, #F59E0B 100%);
-      --grad-btn: linear-gradient(135deg, #6C3CE9 0%, #9B51E0 100%);
-      --border-warm: #E4DFF5;
-      --green-approve: #10B981;
-      --red-reject: #EF4444;
+      --text-main: #1A1D2E;
+      --text-muted: #646A86;
+      --brand-red: #D92B2B;
+      --brand-blue: #1D3B8B;
+      --border-soft: #EBE5E0;
+      --shadow-card: 0 6px 20px rgba(26, 29, 46, 0.06);
+    }
+    body.dark-mode {
+      --bg-body: #11131F;
+      --bg-card: #1B1E30;
+      --text-main: #F3F4F8;
+      --text-muted: #9CA3AF;
+      --border-soft: #2B304A;
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
+    body { background: var(--bg-body); color: var(--text-main); font-family: 'Poppins', sans-serif; line-height: 1.6; transition: background 0.3s, color 0.3s; }
 
-    body {
-      background: radial-gradient(circle at top left, #F3EEFF 0%, #FFF7ED 45%, #F0FDF4 100%);
-      color: var(--text-ink);
-      font-family: 'Lora', Georgia, serif;
-      line-height: 1.6;
-      min-height: 100vh;
-    }
+    header { background: var(--bg-card); border-bottom: 1px solid var(--border-soft); padding: 0.9rem 1.5rem; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+    .header-inner { max-width: 1120px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 
-    header {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 2px solid transparent;
-      border-image: var(--grad-primary) 1;
-      padding: 1.1rem 1.5rem;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 4px 20px rgba(108, 60, 233, 0.08);
-    }
+    /* Custom Brand Logo */
+    .brand-wrap { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; }
+    .brand-icon { width: 42px; height: 42px; background: linear-gradient(135deg, #E53935, #B71C1C); border-radius: 11px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(217, 43, 43, 0.3); }
+    .logo-text { font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.3px; line-height: 1.1; }
+    .logo-text span { color: var(--brand-red); }
+    .tagline { font-size: 0.75rem; color: var(--text-muted); font-style: italic; }
 
-    .header-inner { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    nav a { text-decoration: none; color: var(--text-main); font-weight: 600; font-size: 0.9rem; padding: 0.4rem 0.7rem; border-radius: 8px; transition: 0.2s; }
+    nav a:hover { background: rgba(217, 43, 43, 0.08); color: var(--brand-red); }
 
-    .logo {
-      font-family: 'Playfair Display', Georgia, serif;
-      font-size: 2.1rem;
-      font-weight: 700;
-      background: var(--grad-primary);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: 0.5px;
-      transition: transform 0.3s ease;
-      display: inline-block;
-    }
-    .logo:hover { transform: scale(1.04); }
-    .tagline { font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+    .btn { background: linear-gradient(135deg, #E53935, #C62828); color: #fff; border: none; padding: 0.52rem 1.1rem; border-radius: 10px; font-family: 'Poppins', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(217, 43, 43, 0.25); transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: scale(0.96); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--brand-red); color: var(--brand-red); box-shadow: none; }
+    .btn-outline:hover { background: var(--brand-red); color: #fff; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
 
-    nav { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; font-family: 'Poppins', sans-serif; }
-    nav a { text-decoration: none; color: var(--text-ink); font-weight: 600; font-size: 0.92rem; position: relative; padding: 4px 2px; transition: color 0.25s ease; }
-    nav a::after { content: ''; position: absolute; left: 0; bottom: 0; width: 0; height: 2.5px; background: var(--grad-primary); transition: width 0.3s ease; border-radius: 2px; }
-    nav a:hover { color: var(--accent-leather); }
-    nav a:hover::after { width: 100%; }
-    .btn {
-      background: var(--grad-btn);
+    /* Hero Banner like EdTech App */
+    .hero-banner {
+      background: linear-gradient(125deg, #132A6B 0%, #1E429F 55%, #2563EB 100%);
+      border-radius: 20px;
+      padding: 2rem 2.2rem;
       color: #fff;
-      border: none;
-      padding: 0.55rem 1.15rem;
-      border-radius: 8px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(108, 60, 233, 0.25);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      margin-bottom: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      box-shadow: 0 12px 30px rgba(29, 59, 139, 0.22);
+      position: relative;
+      overflow: hidden;
     }
-    .btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 7px 18px rgba(108, 60, 233, 0.35); }
-    .btn:active { transform: translateY(1px) scale(0.97); }
-    .btn-outline { background: #fff; border: 1.5px solid var(--accent-leather); color: var(--accent-leather); box-shadow: none; }
-    .btn-outline:hover { background: var(--accent-leather); color: #fff; }
+    .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.15); padding: 0.3rem 0.85rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.8rem; }
+    .hero-banner h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; margin-bottom: 0.6rem; }
+    .hero-banner h1 span { color: #FACC15; }
+    .hero-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+    .hero-pill { background: #fff; color: #132A6B; font-size: 0.78rem; font-weight: 700; padding: 0.3rem 0.8rem; border-radius: 20px; }
 
-    .container { max-width: 1080px; margin: 0 auto; padding: 2rem 1.2rem; }
-    .search-box { max-width: 580px; margin: 0 auto 2.5rem auto; }
-    .search-box input { width: 100%; padding: 0.9rem 1.3rem; font-family: 'Poppins', sans-serif; font-size: 0.95rem; background-color: #fff; border: 2px solid var(--border-warm); border-radius: 12px; outline: none; box-shadow: 0 4px 15px rgba(30, 27, 46, 0.04); transition: all 0.3s ease; }
-    .search-box input:focus { border-color: #6C3CE9; box-shadow: 0 6px 22px rgba(108, 60, 233, 0.16); transform: translateY(-2px); }
+    /* Pastel Subject Cards Grid */
+    .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2.2rem; }
+    .sub-tile { border-radius: 16px; padding: 1.1rem; cursor: pointer; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s; border: 1px solid rgba(0,0,0,0.04); }
+    .sub-tile:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+    .sub-tile h4 { font-size: 0.98rem; font-weight: 700; color: #1A1D2E; margin-bottom: 0.2rem; }
+    .sub-tile p { font-size: 0.76rem; color: #4B5563; }
+    .t-peach { background: #FDE8E8; } .t-mint { background: #D1FAE5; } .t-gold { background: #FEF3C7; }
+    .t-lav { background: #EDE9FE; } .t-sky { background: #E0F2FE; } .t-rose { background: #FCE7F3; }
 
-    #adminPanel { display: none; background: linear-gradient(135deg, #FFFBEB, #FEF3C7); border: 2px solid #F59E0B; border-radius: 12px; padding: 1.5rem; margin-bottom: 2.5rem; }
-    .pending-item { background: #fff; border: 1px solid #FDE68A; padding: 1rem; border-radius: 8px; margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-    .btn-approve { background: var(--green-approve); padding: 0.4rem 0.85rem; font-size: 0.82rem; }
-    .btn-reject { background: var(--red-reject); padding: 0.4rem 0.85rem; font-size: 0.82rem; }
+    .search-box { max-width: 600px; margin: 0 auto 2rem auto; }
+    .search-box input { width: 100%; padding: 0.85rem 1.3rem; font-family: 'Poppins', sans-serif; font-size: 0.92rem; background: var(--bg-card); color: var(--text-main); border: 1.5px solid var(--border-soft); border-radius: 14px; outline: none; box-shadow: var(--shadow-card); }
+    .search-box input:focus { border-color: var(--brand-red); }
+    #adminPanel { display: none; background: #FFFBEB; color: #1A1D2E; border: 2px solid #F59E0B; border-radius: 14px; padding: 1.4rem; margin-bottom: 2rem; }
+    .pending-item { background: #fff; border: 1px solid #FDE68A; padding: 1rem; border-radius: 10px; margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .btn-approve { background: #10B981; padding: 0.4rem 0.85rem; font-size: 0.8rem; }
+    .btn-reject { background: #EF4444; padding: 0.4rem 0.85rem; font-size: 0.8rem; }
 
-    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 2px solid var(--border-warm); padding-bottom: 0.7rem; margin-bottom: 1.5rem; }
-    h2 { font-family: 'Playfair Display', serif; font-size: 1.75rem; color: var(--text-ink); }
+    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.3rem; }
+    h2 { font-size: 1.45rem; font-weight: 700; }
 
-    .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; font-family: 'Poppins', sans-serif; }
-    .filter-btn { background: #fff; border: 1.5px solid var(--border-warm); color: var(--text-muted); padding: 0.4rem 0.9rem; border-radius: 20px; font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .filter-btn:hover { transform: translateY(-2px); border-color: #6C3CE9; color: #6C3CE9; }
-    .filter-btn.active { background: var(--grad-primary); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(224, 79, 95, 0.25); }
-    .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 1.4rem; margin-bottom: 3.5rem; }
-    .quote-card, .book-card { background: var(--bg-card); border: 1px solid var(--border-warm); border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 16px rgba(30, 27, 46, 0.05); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease; }
-    .quote-card:hover, .book-card:hover { transform: translateY(-6px); box-shadow: 0 14px 28px rgba(108, 60, 233, 0.14); border-color: #B794F4; }
-    .quote-card { border-left: 5px solid #6C3CE9; }
-    .quote-card:nth-child(3n+2) { border-left-color: #E04F5F; }
-    .quote-card:nth-child(3n+3) { border-left-color: #10B981; }
-    .quote-text { font-size: 1.08rem; font-style: italic; margin-bottom: 1.1rem; color: #241E38; }
-    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-warm); padding-top: 0.75rem; font-size: 0.85rem; color: var(--text-muted); font-family: 'Poppins', sans-serif; }
-    .copy-btn { background: #F4F0FF; border: 1px solid #D8CCF8; color: var(--accent-leather); padding: 0.28rem 0.65rem; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600; transition: all 0.2s ease; }
-    .copy-btn:hover { background: var(--accent-leather); color: #fff; transform: scale(1.05); }
-    .copy-btn:active { transform: scale(0.95); }
+    .filters { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .filter-btn { background: var(--bg-card); border: 1px solid var(--border-soft); color: var(--text-muted); padding: 0.38rem 0.9rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .filter-btn.active, .filter-btn:hover { background: var(--brand-red); color: #fff; border-color: var(--brand-red); }
 
-    .book-badge { display: inline-block; background: linear-gradient(135deg, #EDE9FE, #FCE7F3); color: #6C3CE9; font-family: 'Poppins', sans-serif; font-size: 0.74rem; padding: 0.25rem 0.7rem; border-radius: 20px; margin-bottom: 0.7rem; font-weight: 600; }
-    .book-card:nth-child(2n) .book-badge { background: linear-gradient(135deg, #DCFCE7, #FEF3C7); color: #047857; }
-    .book-title { font-family: 'Playfair Display', serif; font-size: 1.28rem; font-weight: 700; margin-bottom: 0.3rem; }
-    .book-author { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.8rem; font-family: 'Poppins', sans-serif; }
-    .book-desc { font-size: 0.92rem; margin-bottom: 1.2rem; color: #3B3654; }
-    .btn-pdf { display: block; text-align: center; background: linear-gradient(135deg, #E04F5F 0%, #F59E0B 100%); color: #fff; text-decoration: none; padding: 0.7rem 1rem; border-radius: 8px; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 0.88rem; box-shadow: 0 4px 12px rgba(224, 79, 95, 0.25); transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease; }
-    .btn-pdf:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(224, 79, 95, 0.35); }
-    .btn-pdf:active { transform: scale(0.97); }
+    .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 1.3rem; margin-bottom: 3rem; }
+    .quote-card, .book-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 16px; padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-card); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .quote-card:hover, .book-card:hover { transform: translateY(-5px); }
+    .quote-card { border-left: 5px solid var(--brand-red); }
+    .quote-text { font-size: 1rem; font-style: italic; margin-bottom: 1rem; }
+    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-soft); padding-top: 0.7rem; font-size: 0.82rem; color: var(--text-muted); }
+    .copy-btn { background: rgba(217, 43, 43, 0.08); border: none; color: var(--brand-red); padding: 0.3rem 0.65rem; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600; }
+    .copy-btn:hover { background: var(--brand-red); color: #fff; }
 
-    @keyframes modalPop { from { opacity: 0; transform: scale(0.9) translateY(15px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(20, 16, 36, 0.65); backdrop-filter: blur(4px); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
-    .modal-box { background: #fff; border: 1px solid var(--border-warm); border-radius: 16px; max-width: 450px; width: 100%; padding: 1.8rem; position: relative; max-height: 90vh; overflow-y: auto; animation: modalPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
-    .close-modal { position: absolute; top: 14px; right: 18px; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); transition: transform 0.2s ease; }
-    .close-modal:hover { transform: rotate(90deg); color: var(--red-reject); }
-    .form-group { margin-bottom: 1rem; font-family: 'Poppins', sans-serif; }
-    .form-group label { display: block; font-size: 0.82rem; margin-bottom: 0.35rem; font-weight: 600; }
-    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.65rem 0.8rem; border: 1.5px solid var(--border-warm); border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 0.88rem; background: #FAF9FF; outline: none; }
-    .google-btn { width: 100%; background: #fff; color: #333; border: 1.5px solid #D1D5DB; padding: 0.7rem; border-radius: 8px; font-family: 'Poppins', sans-serif; font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
-    footer { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--border-warm); color: var(--text-muted); font-size: 0.9rem; font-family: 'Poppins', sans-serif; }
+    .book-badge { display: inline-block; background: #EEF2FF; color: #1D3B8B; font-size: 0.74rem; padding: 0.25rem 0.75rem; border-radius: 20px; margin-bottom: 0.6rem; font-weight: 700; }
+    .book-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .book-author { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.7rem; }
+    .book-desc { font-size: 0.88rem; margin-bottom: 1.1rem; color: var(--text-muted); }
+    .btn-pdf { display: block; text-align: center; background: linear-gradient(135deg, #1D3B8B, #2563EB); color: #fff; text-decoration: none; padding: 0.68rem 1rem; border-radius: 10px; font-weight: 600; font-size: 0.86rem; transition: 0.2s; }
+    .btn-pdf:hover { opacity: 0.92; transform: translateY(-2px); }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 18, 32, 0.65); backdrop-filter: blur(4px); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
+    .modal-box { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-soft); border-radius: 18px; max-width: 450px; width: 100%; padding: 1.8rem; position: relative; max-height: 90vh; overflow-y: auto; }
+    .close-modal { position: absolute; top: 14px; right: 18px; font-size: 1.5rem; cursor: pointer; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.82rem; margin-bottom: 0.3rem; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.65rem; border: 1.5px solid var(--border-soft); border-radius: 8px; font-family: 'Poppins', sans-serif; background: var(--bg-body); color: var(--text-main); }
+    .google-btn { width: 100%; background: #fff; color: #333; border: 1.5px solid #D1D5DB; padding: 0.7rem; border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
+    footer { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--border-soft); color: var(--text-muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <div><div class="logo">read24x7</div><div class="tagline">Timeless Quotes &amp; Curated Books Library</div></div>
+      <a href="#" class="brand-wrap">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div>
+          <div class="logo-text">Read<span>24x7</span></div>
+          <div class="tagline">Learn anytime, anywhere</div>
+        </div>
+      </a>
       <nav>
         <a href="#quotes-section">Quotes</a>
-        <a href="#books-section">Books PDF</a>
+        <a href="#books-section">Study PDFs</a>
+        <button class="copy-btn" onclick="document.body.classList.toggle('dark-mode')">Night Mode</button>
         <span id="navControls"></span>
       </nav>
     </div>
   </header>
+
   <main class="container">
+    <div class="hero-banner">
+      <div>
+        <div class="hero-badge">Read24x7 Smart Study Hub</div>
+        <h1>Your Success <span>Starts Here</span></h1>
+        <p style="font-size:0.95rem; opacity:0.92;">Daily Bilingual Short Notes, Timeless Quotes &amp; Free Practice Quizzes</p>
+        <div class="hero-pills">
+          <span class="hero-pill">SSC CGL &amp; CHSL</span>
+          <span class="hero-pill">Railway &amp; State Exams</span>
+          <span class="hero-pill">Daily Current Affairs</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="subject-cards">
+      <div class="sub-tile t-peach" onclick="document.querySelector('[data-bcat=\'History\']')?.click(); location.href='#books-section'"><h4>History</h4><p>Ancient, Medieval &amp; Modern</p></div>
+      <div class="sub-tile t-mint" onclick="document.querySelector('[data-bcat=\'Indian Polity\']')?.click(); location.href='#books-section'"><h4>Indian Polity</h4><p>Constitution &amp; Articles</p></div>
+      <div class="sub-tile t-gold" onclick="document.querySelector('[data-bcat=\'Geography\']')?.click(); location.href='#books-section'"><h4>Geography</h4><p>India &amp; World Maps</p></div>
+      <div class="sub-tile t-lav" onclick="document.querySelector('[data-bcat=\'Static GK\']')?.click(); location.href='#books-section'"><h4>Static GK</h4><p>Fairs, Dance &amp; Awards</p></div>
+      <div class="sub-tile t-sky" onclick="document.querySelector('[data-bcat=\'General Science\']')?.click(); location.href='#books-section'"><h4>General Science</h4><p>Physics, Chem &amp; Bio</p></div>
+      <div class="sub-tile t-rose" onclick="document.querySelector('[data-bcat=\'Daily Current Affairs\']')?.click(); location.href='#books-section'"><h4>Current Affairs</h4><p>Daily Exam Capsule</p></div>
+    </div>
+
     <div id="adminPanel"><h3>Admin Approval Queue</h3><div id="pendingList">No pending submissions.</div></div>
-    <div class="search-box"><input type="text" id="searchInput" placeholder="Search quotes, authors, or book titles..."></div>
+    <div class="search-box"><input type="text" id="searchInput" placeholder="Search notes, subjects, quotes, or books..."></div>
+
+    <section id="books-section">
+      <div class="section-header"><h2>Daily Notes &amp; Study PDFs</h2></div>
+      <div class="books-grid" id="booksContainer"></div>
+    </section>
+
     <section id="quotes-section">
       <div class="section-header"><h2>Curated Quotes</h2><div class="filters" id="filterContainer"></div></div>
       <div class="quotes-grid" id="quotesContainer"></div>
     </section>
-    <section id="books-section">
-      <div class="section-header"><h2>Books &amp; Study PDFs</h2></div>
-      <div class="books-grid" id="booksContainer"></div>
-    </section>
   </main>
-  <footer>&copy; 2026 read24x7. Read anytime, anywhere.</footer>
+
+  <footer>&copy; 2026 Read24x7. Learn anytime, anywhere.</footer>
   <div id="modalsRoot"></div>
   <script type="module" src="./app.js"></script>
 </body>

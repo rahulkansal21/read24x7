@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>read24x7 — Quotes & Book Library</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root { --bg-paper: #FAF6F0; --bg-card: #FFFDF9; --text-ink: #2C221E; --text-muted: #6B5B53; --accent-leather: #8B4513; --accent-hover: #6A330D; --border-warm: #E3D8C8; --green-approve: #2E6F40; --red-reject: #A63A3A; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: var(--bg-paper); color: var(--text-ink); font-family: 'Lora', Georgia, serif; line-height: 1.6; }
+    header { background-color: var(--bg-card); border-bottom: 1px solid var(--border-warm); padding: 1.2rem 1.5rem; position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 1050px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .logo { font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 700; color: var(--accent-leather); }
+    .tagline { font-size: 0.85rem; color: var(--text-muted); font-style: italic; }
+    nav { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+    nav a { text-decoration: none; color: var(--text-ink); font-weight: 600; font-size: 0.95rem; }
+    .btn { background-color: var(--accent-leather); color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 5px; font-family: 'Lora', serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .btn:hover { background-color: var(--accent-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--accent-leather); color: var(--accent-leather); }
+    .container { max-width: 1050px; margin: 0 auto; padding: 2rem 1.2rem; }
+    .search-box { max-width: 550px; margin: 0 auto 2.5rem auto; }
+    .search-box input { width: 100%; padding: 0.85rem 1.2rem; font-family: 'Lora', serif; font-size: 1rem; background-color: var(--bg-card); border: 1px solid var(--border-warm); border-radius: 6px; outline: none; }
+    #adminPanel { display: none; background: #F4ECE1; border: 2px solid var(--accent-leather); border-radius: 8px; padding: 1.5rem; margin-bottom: 2.5rem; }
+    .pending-item { background: var(--bg-card); border: 1px solid var(--border-warm); padding: 1rem; border-radius: 6px; margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .btn-approve { background: var(--green-approve); padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .btn-reject { background: var(--red-reject); padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border-warm); padding-bottom: 0.6rem; margin-bottom: 1.5rem; }
+    h2 { font-family: 'Playfair Display', serif; font-size: 1.65rem; }
+    .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .filter-btn { background: var(--bg-card); border: 1px solid var(--border-warm); color: var(--text-muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: 'Lora', serif; font-size: 0.85rem; cursor: pointer; }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent-leather); color: #fff; }
+    .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.3rem; margin-bottom: 3.5rem; }
+    .quote-card, .book-card { background: var(--bg-card); border: 1px solid var(--border-warm); border-radius: 6px; padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .quote-card { border-left: 4px solid var(--accent-leather); }
+    .quote-text { font-size: 1.05rem; font-style: italic; margin-bottom: 1rem; }
+    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-warm); padding-top: 0.7rem; font-size: 0.85rem; color: var(--text-muted); }
+    .copy-btn { background: transparent; border: 1px solid var(--border-warm); color: var(--accent-leather); padding: 0.25rem 0.6rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+    .book-badge { display: inline-block; background: #EFE7DB; color: var(--accent-leather); font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 4px; margin-bottom: 0.6rem; font-weight: 600; }
+    .book-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .book-author { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.8rem; }
+    .book-desc { font-size: 0.92rem; margin-bottom: 1.2rem; }
+    .btn-pdf { display: block; text-align: center; background-color: var(--accent-leather); color: #fff; text-decoration: none; padding: 0.65rem 1rem; border-radius: 4px; font-weight: 600; font-size: 0.9rem; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(44, 34, 30, 0.6); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
+    .modal-box { background: var(--bg-card); border: 1px solid var(--border-warm); border-radius: 8px; max-width: 440px; width: 100%; padding: 1.8rem; position: relative; max-height: 90vh; overflow-y: auto; }
+    .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.4rem; cursor: pointer; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.85rem; margin-bottom: 0.3rem; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.65rem; border: 1px solid var(--border-warm); border-radius: 4px; font-family: 'Lora', serif; background: var(--bg-paper); }
+    .google-btn { width: 100%; background: #fff; color: #333; border: 1px solid #ccc; padding: 0.65rem; border-radius: 4px; font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
+    footer { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--border-warm); color: var(--text-muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div><div class="logo">read24x7</div><div class="tagline">Timeless Quotes &amp; Curated Books Library</div></div>
+      <nav>
+        <a href="#quotes-section">Quotes</a>
+        <a href="#books-section">Books PDF</a>
+        <span id="navControls"></span>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div id="adminPanel"><h3>Admin Approval Queue</h3><div id="pendingList">No pending submissions.</div></div>
+    <div class="search-box"><input type="text" id="searchInput" placeholder="Search quotes, authors, or book titles..."></div>
+    <section id="quotes-section">
+      <div class="section-header"><h2>Curated Quotes</h2><div class="filters" id="filterContainer"></div></div>
+      <div class="quotes-grid" id="quotesContainer"></div>
+    </section>
+    <section id="books-section">
+      <div class="section-header"><h2>Books &amp; Study PDFs</h2></div>
+      <div class="books-grid" id="booksContainer"></div>
+    </section>
+  </main>
+  <footer>&copy; 2026 read24x7. Read anytime, anywhere.</footer>
+  <div id="modalsRoot"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

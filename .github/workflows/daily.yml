@@ -1,0 +1,35 @@
+name: Daily All-Subject Notes & Quiz Bot
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  publish-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-generativeai firebase-admin fpdf2
+
+      - name: Run Daily AI Bot
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python bot.py
+
+      - name: Save generated PDFs & Part counter
+        run: |
+          git config --local user.email "bot@read24x7.vercel.app"
+          git config --local user.name "read24x7 Bot"
+          git add read24x7/pdfs bot_state.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-publish Daily Notes Part"
+          git push

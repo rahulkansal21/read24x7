@@ -98,7 +98,7 @@ for subj in SUBJECTS:
             "author": "read24x7 AI Bot",
             "category": subj,
             "description": data.get("summary", f"Bilingual Revision Notes + 10 MCQs ({today_str})"),
-      1. "pdfLink": "https://" + "read24x7.vercel.app/" + pdf_rel,
+       "pdfLink": "https://" + "read24x7.vercel.app/" + pdf_rel,
             "quiz": data.get("quiz", []),
             "isDailySeries": True,
             "part": part_num,

@@ -5,7 +5,7 @@ from firebase_admin import credentials, firestore
 from fpdf import FPDF
 
 genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-model = genai.GenerativeModel("gemini-2.5-flash")
+model = genai.GenerativeModel("gemini-3.5-flash-lite")
 
 cred_dict = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
 firebase_admin.initialize_app(credentials.Certificate(cred_dict))

@@ -85,7 +85,7 @@ for subj in SUBJECTS:
     try:
         res = model.generate_content(prompt)
         raw = res.text.strip().removeprefix("```json").removesuffix("```").strip()
-        data = json.loads(raw)
+        data = json.loads(raw, strict=False)
 
         safe_name = subj.lower().replace(" ", "_")
         pdf_rel = f"pdfs/{safe_name}_part_{part_num}.pdf"

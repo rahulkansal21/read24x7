@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://read24x7.vercel.app/sitemap.xml

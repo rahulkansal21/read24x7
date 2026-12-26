@@ -242,14 +242,25 @@ document.getElementById('aiImgInput').onchange = (e) => {
   const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
-    aiImgDataUrl = ev.target.result;
-    aiImgBase64 = aiImgDataUrl.split(',')[1];
-    aiImgMime = file.type || 'image/jpeg';
-    document.getElementById('aiImgName').innerText = `Attached: ${file.name.slice(0, 20)}`;
-    document.getElementById('aiImgPreviewWrap').style.display = 'flex';
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 800;
+      const scale = img.width > maxW ? (maxW / img.width) : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      aiImgDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      aiImgBase64 = aiImgDataUrl.split(',')[1];
+      aiImgMime = 'image/jpeg';
+      document.getElementById('aiImgName').innerText = `Ready: ${file.name.slice(0, 18)}`;
+      document.getElementById('aiImgPreviewWrap').style.display = 'flex';
+    };
+    img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
 };
+
 
 document.getElementById('aiClearImg').onclick = () => {
   aiImgBase64 = null; aiImgMime = null; aiImgDataUrl = null;

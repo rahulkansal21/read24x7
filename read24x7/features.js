@@ -1,7 +1,7 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
 const { getApp } = await import(base + "firebase-app.js");
 const { getAuth } = await import(base + "firebase-auth.js");
-const { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, increment, query, orderBy, limit, arrayUnion, arrayRemove } = await import(base + "firebase-firestore.js");
+const { getFirestore, collection, doc, getDoc, getDocs, setDoc, query, orderBy, limit, arrayUnion } = await import(base + "firebase-firestore.js");
 
 const app = getApp();
 const auth = getAuth(app);
@@ -73,7 +73,7 @@ document.getElementById('openExamsBtn').onclick = async () => {
         <div style="font-size:0.82rem; margin:0.45rem 0; color:var(--text-main);"><strong>Posts / Info:</strong> ${ex.posts}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.4rem;">
           <span style="font-size:0.75rem; color:#059669; font-weight:700;">Status: ${ex.status}</span>
-          <a href="${ex.officialUrl || 'https://ssc.gov.in'}" target="_blank" rel="noopener" class="btn" style="padding:0.32rem 0.75rem; font-size:0.78rem; text-decoration:none;">Official Portal &rarr;</a>
+          <a href="${ex.officialUrl || ('https://' + 'ssc.gov.in')}" target="_blank" rel="noopener" class="btn" style="padding:0.32rem 0.75rem; font-size:0.78rem; text-decoration:none;">Official Portal &rarr;</a>
         </div>
       </div>`).join('');
   } catch (err) { body.innerHTML = '<p style="color:#EF4444;">Unable to load exam updates.</p>'; }
@@ -100,12 +100,10 @@ document.getElementById('checkQuizBtn')?.addEventListener('click', async () => {
   const newStreak = (prev.lastDay === todayKey) ? (prev.streak || 1) : ((prev.streak || 0) + 1);
 
   await setDoc(lRef, {
-    username: uname,
-    photoURL: photo,
+    username: uname, photoURL: photo,
     points: (prev.points || 0) + pts,
     quizzesTaken: (prev.quizzesTaken || 0) + 1,
-    streak: newStreak,
-    lastDay: todayKey
+    streak: newStreak, lastDay: todayKey
   }, { merge: true });
 });
 
@@ -117,13 +115,14 @@ document.getElementById('openLeaderBtn').onclick = async () => {
     const snap = await getDocs(q);
     if (snap.empty) return body.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No scores yet. Take a quiz to be #1!</p>';
     let rank = 1, html = '';
+    const avatarBase = atob("aHR0cHM6Ly9hcGkuZGljZWJlYXIuY29tLzcueC9pbml0aWFscy9zdmc/c2VlZD0=");
     snap.forEach(d => {
       const u = d.data();
       html += `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem; border-bottom:1px solid var(--border-soft);">
           <div style="display:flex; align-items:center; gap:0.65rem;">
             <strong style="width:24px; color:var(--brand-red);">#${rank++}</strong>
-            <img src="${u.photoURL || 'https://dicebear.com' + u.username}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
+            <img src="${u.photoURL || (avatarBase + u.username)}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
             <div>
               <div style="font-weight:700; font-size:0.88rem;">@${u.username}</div>
               <div style="font-size:0.74rem; color:var(--text-muted);">Streak: ${u.streak || 1} day(s) • Quizzes: ${u.quizzesTaken || 1}</div>
@@ -135,7 +134,11 @@ document.getElementById('openLeaderBtn').onclick = async () => {
     body.innerHTML = html;
   } catch (err) { body.innerHTML = '<p>Unable to load leaderboard.</p>'; }
 };
-// 3. Bookmarks & WhatsApp / Telegram Share Buttons on Every Card
+// 3. Bookmarks & Fixed WhatsApp / Telegram Share Buttons
+const siteHome = atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw");
+const waPrefix = atob("aHR0cHM6Ly9hcGkud2hhdHNhcHAuY29tL3NlbmQ/dGV4dD0=");
+const tgPrefix = atob("aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9");
+
 function enhanceCards() {
   document.querySelectorAll('.book-card, .quote-card').forEach(card => {
     if (card.querySelector('.share-save-bar')) return;
@@ -143,15 +146,17 @@ function enhanceCards() {
     if (!titleEl) return;
     const titleText = titleEl.innerText.trim();
     const pdfBtn = card.querySelector('.btn-pdf');
-    const shareUrl = pdfBtn ? pdfBtn.href : 'https://vercel.app';
-    const shareMsg = encodeURIComponent(`${titleText} — Read & Download Free on Read24x7: ${shareUrl}`);
+    const shareUrl = pdfBtn ? pdfBtn.href : siteHome;
+    const shareMsg = encodeURIComponent(titleText + " — Read & Download Free on Read24x7: " + shareUrl);
+    const waLink = waPrefix + shareMsg;
+    const tgLink = tgPrefix + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(titleText);
 
     const bar = document.createElement('div');
     bar.className = 'share-save-bar';
     bar.style.cssText = 'display:flex; gap:0.4rem; margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border-soft); flex-wrap:wrap;';
     bar.innerHTML = `
-           <a href="https://whatsapp.com{shareMsg}" target="_blank" rel="noopener" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
-      <a href="https://t.me{encodeURIComponent(shareUrl)}&text=${encodeURIComponent(titleText)}" target="_blank" rel="noopener" class="copy-btn" style="background:#E0F2FE; color:#075985; text-decoration:none;">Telegram</a>
+      <a href="${waLink}" target="_blank" rel="noopener" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
+      <a href="${tgLink}" target="_blank" rel="noopener" class="copy-btn" style="background:#E0F2FE; color:#075985; text-decoration:none;">Telegram</a>
       <button type="button" class="copy-btn save-item-btn" data-save-title="${encodeURIComponent(titleText)}" data-save-url="${encodeURIComponent(shareUrl)}">Save</button>
     `;
     card.appendChild(bar);
@@ -182,4 +187,41 @@ document.getElementById('openSavedBtn').onclick = async () => {
       <div style="font-size:0.86rem; font-weight:600;">${it.title}</div>
       <a href="${it.url}" target="_blank" class="btn" style="padding:0.3rem 0.7rem; font-size:0.78rem; text-decoration:none;">Open</a>
     </div>`).join('') : '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No bookmarks yet. Click "Save" on any PDF or Quote!</p>';
+};
+
+// 4. 24x7 AI Study Doubt Assistant Widget
+const aiWidget = document.createElement('div');
+aiWidget.innerHTML = `
+  <button id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.2rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 20px rgba(29,59,139,0.35);">Ask AI Tutor</button>
+  <div class="modal-overlay" id="aiBotModal">
+    <div class="modal-box" style="max-width:480px;">
+      <span class="close-modal" onclick="document.getElementById('aiBotModal').style.display='none'">&times;</span>
+      <h3 style="color:#1D3B8B; margin-bottom:0.2rem;">Read24x7 AI Study Tutor</h3>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.7rem;">Ask any GK, Maths, Reasoning, or Exam Strategy doubt!</p>
+      <div id="aiChatBox" style="height:260px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:12px; padding:0.8rem; margin-bottom:0.75rem; font-size:0.84rem; white-space:pre-line;">Hi! Main aapka Read24x7 AI Study Tutor hoon. Koi bhi exam doubt ya topic poochein!</div>
+      <div style="display:flex; gap:0.5rem;">
+        <input type="text" id="aiQInput" placeholder="e.g. Explain Article 356 in Hinglish..." style="flex:1; padding:0.6rem; border-radius:8px; border:1px solid var(--border-soft); background:var(--bg-body); color:var(--text-main);">
+        <button class="btn" id="aiSendBtn">Ask</button>
+      </div>
+    </div>
+  </div>
+`;
+document.body.appendChild(aiWidget);
+
+document.getElementById('aiFloatBtn').onclick = () => document.getElementById('aiBotModal').style.display = 'flex';
+document.getElementById('aiSendBtn').onclick = async () => {
+  const inp = document.getElementById('aiQInput');
+  const q = inp.value.trim(); if (!q) return;
+  const box = document.getElementById('aiChatBox');
+  box.innerHTML += `\n\nYou: ${q}\nAI Tutor: Thinking...`;
+  box.scrollTop = box.scrollHeight;
+  inp.value = '';
+  try {
+    const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) });
+    const data = await res.json();
+    box.innerHTML = box.innerHTML.replace('AI Tutor: Thinking...', `AI Tutor: ${data.reply || data.error}`);
+  } catch (e) {
+    box.innerHTML = box.innerHTML.replace('AI Tutor: Thinking...', 'AI Tutor: Connection error, try again.');
+  }
+  box.scrollTop = box.scrollHeight;
 };

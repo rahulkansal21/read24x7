@@ -150,7 +150,7 @@ function enhanceCards() {
     bar.className = 'share-save-bar';
     bar.style.cssText = 'display:flex; gap:0.4rem; margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border-soft); flex-wrap:wrap;';
     bar.innerHTML = `
-      <a href="https://wa.me{shareMsg}" target="_blank" rel="noopener" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
+           <a href="https://whatsapp.com{shareMsg}" target="_blank" rel="noopener" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
       <a href="https://t.me{encodeURIComponent(shareUrl)}&text=${encodeURIComponent(titleText)}" target="_blank" rel="noopener" class="copy-btn" style="background:#E0F2FE; color:#075985; text-decoration:none;">Telegram</a>
       <button type="button" class="copy-btn save-item-btn" data-save-title="${encodeURIComponent(titleText)}" data-save-url="${encodeURIComponent(shareUrl)}">Save</button>
     `;

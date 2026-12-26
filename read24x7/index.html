@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
+    <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#D92B2B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
     <meta name="description" content="Download free daily bilingual (English & Hinglish) short revision PDFs, Static GK notes, Current Affairs, practice quizzes, and curated books for SSC CGL, CHSL, Railway & competitive exams on Read24x7." />
   <meta name="keywords" content="Read24x7, SSC Static GK PDF, Daily Current Affairs Quiz, Bilingual Study Notes, Railway Exam Notes, Free Books Library, Motivational Quotes" />
@@ -308,5 +311,26 @@
   <script type="module" src="./app.js"></script>
   <script type="module" src="./social.js"></script>
   1. <script type="module" src="./features.js"></script>
+    <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.createElement('button');
+      btn.innerText = 'Install App';
+      btn.className = 'btn';
+      btn.style.cssText = 'position:fixed; bottom:20px; left:20px; z-index:180; background:linear-gradient(135deg,#059669,#10B981); border-radius:30px; padding:0.75rem 1.2rem; box-shadow:0 8px 20px rgba(5,150,105,0.4);';
+      btn.onclick = async () => {
+        btn.style.display = 'none';
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      };
+      document.body.appendChild(btn);
+    });
+  </script>
 </body>
 </html>

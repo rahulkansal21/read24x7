@@ -166,17 +166,63 @@
     .form-group label { display: block; font-size: 0.82rem; margin-bottom: 0.3rem; font-weight: 600; }
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.65rem; border: 1.5px solid var(--border-soft); border-radius: 8px; font-family: 'Poppins', sans-serif; background: var(--bg-body); color: var(--text-main); }
     .google-btn { width: 100%; background: #fff; color: #333; border: 1.5px solid #D1D5DB; padding: 0.7rem; border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
-  </style>
+      /* Animated Logo Keyframes */
+    @keyframes pageFlip {
+      0%, 100% { transform: skewY(0deg) scaleX(1); }
+      50% { transform: skewY(-6deg) scaleX(0.88); }
+    }
+    @keyframes sparkFloat {
+      0%, 100% { transform: translateY(0px) scale(0.9); opacity: 0.7; }
+      50% { transform: translateY(-4px) scale(1.2); opacity: 1; }
+    }
+    @keyframes logoShine {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes livePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(217, 43, 43, 0.5); }
+      50% { box-shadow: 0 0 0 6px rgba(217, 43, 43, 0); }
+    }
+    .anim-book-box {
+      width: 46px; height: 46px;
+      background: linear-gradient(135deg, #E53935, #1D3B8B);
+      border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      animation: livePulse 2.5s infinite;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      flex-shrink: 0;
+    }
+    .brand-wrap:hover .anim-book-box { transform: rotate(-6deg) scale(1.08); }
+    .flip-page { transform-origin: 12px 12px; animation: pageFlip 2.2s ease-in-out infinite; }
+    .spark-1 { animation: sparkFloat 1.8s ease-in-out infinite; }
+    .spark-2 { animation: sparkFloat 2.4s ease-in-out infinite 0.5s; }
+    .anim-logo-title {
+      font-size: 1.5rem; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1;
+      background: linear-gradient(90deg, #1D3B8B, #D92B2B, #F59E0B, #1D3B8B);
+      background-size: 250% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: logoShine 4s linear infinite;
+    }
+</style>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <a href="#" class="brand-wrap">
-        <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+           <a href="#" class="brand-wrap">
+        <div class="anim-book-box">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <circle class="spark-1" cx="7" cy="4" r="1.4" fill="#FACC15"/>
+            <circle class="spark-2" cx="18" cy="3.5" r="1.1" fill="#38BDF8"/>
+            <path d="M2 6h6a4 4 0 0 1 4 4v10a3 3 0 0 0-3-3H2z" stroke="#ffffff" stroke-width="2.1" stroke-linejoin="round"/>
+            <path class="flip-page" d="M22 6h-6a4 4 0 0 0-4 4v10a3 3 0 0 1 3-3h7z" stroke="#FACC15" stroke-width="2.1" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div>
-          <div class="logo-text">Read<span>24x7</span></div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="anim-logo-title">Read24x7</span>
+            <span style="background:#D92B2B; color:#fff; font-size:0.62rem; font-weight:800; padding:1px 6px; border-radius:6px; letter-spacing:0.5px;">LIVE</span>
+          </div>
           <div class="tagline">Learn anytime, anywhere</div>
         </div>
       </a>

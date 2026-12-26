@@ -189,7 +189,7 @@ document.getElementById('openSavedBtn').onclick = async () => {
     </div>`).join('') : '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No bookmarks yet. Click "Save" on any PDF or Quote!</p>';
 };
 
-// 4. 24x7 AI Study Doubt Assistant Widget
+// 4. 24x7 AI Study Doubt Assistant Widget (Text + Image Solver)
 const aiWidget = document.createElement('div');
 aiWidget.innerHTML = `
   <button id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.2rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 20px rgba(29,59,139,0.35);">Ask AI Tutor</button>
@@ -197,10 +197,16 @@ aiWidget.innerHTML = `
     <div class="modal-box" style="max-width:480px;">
       <span class="close-modal" onclick="document.getElementById('aiBotModal').style.display='none'">&times;</span>
       <h3 style="color:#1D3B8B; margin-bottom:0.2rem;">Read24x7 AI Study Tutor</h3>
-      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.7rem;">Ask any GK, Maths, Reasoning, or Exam Strategy doubt!</p>
-      <div id="aiChatBox" style="height:260px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:12px; padding:0.8rem; margin-bottom:0.75rem; font-size:0.84rem; white-space:pre-line;">Hi! Main aapka Read24x7 AI Study Tutor hoon. Koi bhi exam doubt ya topic poochein!</div>
-      <div style="display:flex; gap:0.5rem;">
-        <input type="text" id="aiQInput" placeholder="e.g. Explain Article 356 in Hinglish..." style="flex:1; padding:0.6rem; border-radius:8px; border:1px solid var(--border-soft); background:var(--bg-body); color:var(--text-main);">
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.7rem;">Type a doubt OR upload a question photo to verify &amp; solve!</p>
+      <div id="aiChatBox" style="height:250px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:12px; padding:0.8rem; margin-bottom:0.65rem; font-size:0.84rem; white-space:pre-line;">Hi! Koi bhi question type karein ya neeche Photo button se question ki image upload karein!</div>
+      <div id="aiImgPreviewWrap" style="display:none; align-items:center; justify-content:space-between; background:#EEF2FF; padding:0.4rem 0.7rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.78rem; color:#1D3B8B;">
+        <span id="aiImgName">Image attached</span>
+        <button type="button" id="aiClearImg" style="background:none; border:none; color:#EF4444; font-weight:700; cursor:pointer;">Remove</button>
+      </div>
+      <div style="display:flex; gap:0.45rem; align-items:center;">
+        <label for="aiImgInput" class="copy-btn" style="padding:0.6rem 0.75rem; cursor:pointer; margin:0;" title="Upload Question Photo">Photo</label>
+        <input type="file" id="aiImgInput" accept="image/*" style="display:none;">
+        <input type="text" id="aiQInput" placeholder="Ask doubt or add note..." style="flex:1; padding:0.6rem; border-radius:8px; border:1px solid var(--border-soft); background:var(--bg-body); color:var(--text-main);">
         <button class="btn" id="aiSendBtn">Ask</button>
       </div>
     </div>
@@ -208,20 +214,48 @@ aiWidget.innerHTML = `
 `;
 document.body.appendChild(aiWidget);
 
+let aiImgBase64 = null, aiImgMime = null;
+
 document.getElementById('aiFloatBtn').onclick = () => document.getElementById('aiBotModal').style.display = 'flex';
+
+document.getElementById('aiImgInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    aiImgBase64 = dataUrl.split(',')[1];
+    aiImgMime = file.type || 'image/jpeg';
+    document.getElementById('aiImgName').innerText = `Attached: ${file.name.slice(0, 22)}`;
+    document.getElementById('aiImgPreviewWrap').style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('aiClearImg').onclick = () => {
+  aiImgBase64 = null; aiImgMime = null;
+  document.getElementById('aiImgInput').value = '';
+  document.getElementById('aiImgPreviewWrap').style.display = 'none';
+};
+
 document.getElementById('aiSendBtn').onclick = async () => {
   const inp = document.getElementById('aiQInput');
-  const q = inp.value.trim(); if (!q) return;
+  const q = inp.value.trim();
+  if (!q && !aiImgBase64) return;
   const box = document.getElementById('aiChatBox');
-  box.innerHTML += `\n\nYou: ${q}\nAI Tutor: Thinking...`;
+  box.innerHTML += `\n\nYou: ${aiImgBase64 ? ' ' : ''}${q || 'Solve this image'}\nAI Tutor: Analyzing...`;
   box.scrollTop = box.scrollHeight;
+
+  const payload = { question: q, imageBase64: aiImgBase64, mimeType: aiImgMime };
   inp.value = '';
+  document.getElementById('aiClearImg').click();
+
   try {
-    const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) });
+    const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
-    box.innerHTML = box.innerHTML.replace('AI Tutor: Thinking...', `AI Tutor: ${data.reply || data.error}`);
+    box.innerHTML = box.innerHTML.replace('AI Tutor: Analyzing...', `AI Tutor: ${data.reply || data.error}`);
   } catch (e) {
-    box.innerHTML = box.innerHTML.replace('AI Tutor: Thinking...', 'AI Tutor: Connection error, try again.');
+    box.innerHTML = box.innerHTML.replace('AI Tutor: Analyzing...', 'AI Tutor: Connection error, try again.');
   }
   box.scrollTop = box.scrollHeight;
 };

@@ -1,0 +1,22 @@
+{
+  "name": "Read24x7 — Smart Study Hub",
+  "short_name": "Read24x7",
+  "description": "Daily Bilingual Study Notes, Practice Quizzes, Govt Exam Updates & AI Study Tutor",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#132A6B",
+  "theme_color": "#D92B2B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://dicebear.com",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://dicebear.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

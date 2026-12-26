@@ -1,6 +1,6 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
 const { initializeApp } = await import(base + "firebase-app.js");
-const { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail } = await import(base + "firebase-auth.js");
+const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(base + "firebase-auth.js");
 const { getFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, query, where } = await import(base + "firebase-firestore.js");
 
 const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
@@ -46,23 +46,14 @@ subjBar.innerHTML = ['All', 'History', 'Indian Polity', 'Geography', 'Economics'
 booksHeader.appendChild(subjBar);
 document.getElementById('modalsRoot').innerHTML = `
   <div class="modal-overlay" id="authModal">
-    <div class="modal-box">
+    <div class="modal-box" style="text-align:center;">
       <span class="close-modal" data-close="authModal">&times;</span>
-      <h3 id="authHeading" style="color:var(--brand-red); margin-bottom:0.8rem;">Login to Read24x7</h3>
-      <button class="google-btn" id="googleLoginBtn">Continue with Google (Instant Verified)</button>
-      <div style="text-align:center; font-size:0.78rem; color:var(--text-muted); margin:0.7rem 0;">— OR USE USERNAME / EMAIL —</div>
-      <div id="signupOnlyFields" style="display:none;">
-        <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="e.g. Rahul Sharma"></div>
-        <div class="form-group"><label>Create Username (letters &amp; numbers only)</label><input type="text" id="regUsername" placeholder="e.g. rahul24x7"></div>
-      </div>
-      <div class="form-group"><label id="loginIdLabel">Username or Email</label><input type="text" id="authEmail" placeholder="Enter username or email"></div>
-      <div class="form-group"><label>Password (min 6 chars)</label><input type="password" id="authPassword" placeholder="••••••••"></div>
-      <p id="authMsg" style="color:#EF4444; font-size:0.82rem; margin-bottom:0.8rem;"></p>
-      <button class="btn" style="width:100%;" id="authSubmitBtn">Login</button>
-      <p style="text-align:center; font-size:0.82rem; margin-top:0.8rem; color:var(--text-muted);">
-        <span id="toggleAuthText">New to Read24x7?</span>
-        <button type="button" id="toggleAuthMode" style="background:none; border:none; color:var(--brand-red); font-weight:700; cursor:pointer; text-decoration:underline;">Create Verified Account</button>
-      </p>
+      <h3 style="color:var(--brand-red); margin-bottom:0.4rem;">Sign In to Read24x7</h3>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1.2rem;">100% Verified Google Sign-In — No Fake Accounts</p>
+      <button class="google-btn" id="googleLoginBtn" style="display:flex; align-items:center; justify-content:center; gap:10px; font-size:0.95rem;">
+        <strong>G</strong> Continue with Google
+      </button>
+      <p id="authMsg" style="color:#EF4444; font-size:0.82rem; margin-top:0.6rem;"></p>
     </div>
   </div>
 
@@ -70,13 +61,12 @@ document.getElementById('modalsRoot').innerHTML = `
     <div class="modal-box">
       <span class="close-modal" data-close="profileModal">&times;</span>
       <h3 style="color:var(--brand-red); margin-bottom:0.3rem;">My Profile</h3>
-      <p style="font-size:0.78rem; color:#10B981; font-weight:700; margin-bottom:1rem;">Verified Account</p>
+      <p style="font-size:0.78rem; color:#10B981; font-weight:700; margin-bottom:1rem;">Verified Google Account</p>
       <div class="form-group"><label>Display Name</label><input type="text" id="profName"></div>
       <div class="form-group"><label>Username (@handle)</label><input type="text" id="profUsername"></div>
       <div class="form-group"><label>Exam Goal / Bio</label><input type="text" id="profGoal" placeholder="e.g. SSC CGL & Railway Aspirant"></div>
-      <div class="form-group"><label>Email (Cannot be changed)</label><input type="text" id="profEmail" disabled style="opacity:0.7;"></div>
-      <button class="btn" style="width:100%; margin-bottom:0.6rem;" id="saveProfileBtn">Save Profile Changes</button>
-      <button class="btn btn-outline" style="width:100%;" id="resetPassBtn">Send Password Reset Email</button>
+      <div class="form-group"><label>Email</label><input type="text" id="profEmail" disabled style="opacity:0.7;"></div>
+      <button class="btn" style="width:100%;" id="saveProfileBtn">Save Profile Changes</button>
     </div>
   </div>
 
@@ -116,19 +106,7 @@ document.getElementById('modalsRoot').innerHTML = `
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-let isSignupMode = false, currentUserProfile = null;
-
-document.getElementById('toggleAuthMode').onclick = () => {
-  isSignupMode = !isSignupMode;
-  document.getElementById('signupOnlyFields').style.display = isSignupMode ? 'block' : 'none';
-  document.getElementById('authHeading').innerText = isSignupMode ? 'Create Verified Account' : 'Login to Read24x7';
-  document.getElementById('loginIdLabel').innerText = isSignupMode ? 'Valid Email Address' : 'Username or Email';
-  document.getElementById('authEmail').placeholder = isSignupMode ? 'you@gmail.com' : 'Enter username or email';
-  document.getElementById('authSubmitBtn').innerText = isSignupMode ? 'Sign Up & Send Verification Link' : 'Login';
-  document.getElementById('toggleAuthText').innerText = isSignupMode ? 'Already have an account?' : 'New to Read24x7?';
-  document.getElementById('toggleAuthMode').innerText = isSignupMode ? 'Login here' : 'Create Verified Account';
-  document.getElementById('authMsg').innerText = '';
-};
+let currentUserProfile = null;
 
 async function ensureUserProfile(user) {
   const ref = doc(db, "users", user.uid);
@@ -136,20 +114,14 @@ async function ensureUserProfile(user) {
   if (snap.exists()) { currentUserProfile = snap.data(); }
   else {
     const baseUser = (user.email.split('@')[0]).toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
-    currentUserProfile = { email: user.email, displayName: user.displayName || user.email.split('@')[0], username: baseUser, examTarget: "Learner & Reader", createdAt: Date.now() };
+    currentUserProfile = { email: user.email, displayName: user.displayName || user.email.split('@')[0], username: baseUser, examTarget: "Learner & Reader", photoURL: user.photoURL || "", createdAt: Date.now() };
     await setDoc(ref, currentUserProfile);
   }
   document.getElementById('openProfileBtn').innerText = `@${currentUserProfile.username}`;
 }
 
 onAuthStateChanged(auth, async (user) => {
-  if (user && !user.emailVerified) {
-    document.getElementById('authMsg').style.color = '#EF4444';
-    document.getElementById('authMsg').innerText = `Email not verified! Check ${user.email} inbox/spam and click the verification link first.`;
-    await signOut(auth);
-    return;
-  }
-  const loggedIn = Boolean(user && user.emailVerified);
+  const loggedIn = Boolean(user);
   document.getElementById('openAuthBtn').style.display = loggedIn ? 'none' : 'inline-block';
   document.getElementById('openUploadBtn').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('openProfileBtn').style.display = loggedIn ? 'inline-block' : 'none';
@@ -158,44 +130,11 @@ onAuthStateChanged(auth, async (user) => {
   if (loggedIn) await ensureUserProfile(user);
   loadFromDatabase();
 });
+
 document.getElementById('googleLoginBtn').onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); document.getElementById('authModal').style.display = 'none'; }
   catch (err) { document.getElementById('authMsg').innerText = err.message; }
 };
-
-document.getElementById('authSubmitBtn').onclick = async () => {
-  const msgEl = document.getElementById('authMsg'); msgEl.style.color = '#EF4444';
-  const idInput = document.getElementById('authEmail').value.trim(), pw = document.getElementById('authPassword').value;
-  if (isSignupMode) {
-    const fullName = document.getElementById('regName').value.trim();
-    const uname = document.getElementById('regUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-    if (!fullName || uname.length < 3) return msgEl.innerText = "Enter Full Name and a Username (min 3 chars).";
-    if (!idInput.includes('@')) return msgEl.innerText = "Please enter a valid Email address.";
-    try {
-      const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", uname)));
-      if (!qSnap.empty) return msgEl.innerText = "Username already taken! Choose another.";
-      const cred = await createUserWithEmailAndPassword(auth, idInput, pw);
-      await setDoc(doc(db, "users", cred.user.uid), { email: idInput, displayName: fullName, username: uname, examTarget: "Student", createdAt: Date.now() });
-      await sendEmailVerification(cred.user);
-      await signOut(auth);
-      msgEl.style.color = '#10B981';
-      msgEl.innerText = "Verification link sent to your email! Verify it first, then login.";
-    } catch (err) { msgEl.innerText = err.message; }
-  } else {
-    try {
-      let loginEmail = idInput;
-      if (!idInput.includes('@')) {
-        const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", idInput.toLowerCase())));
-        if (qSnap.empty) return msgEl.innerText = "Username not found!";
-        loginEmail = qSnap.docs[0].data().email;
-      }
-      const cred = await signInWithEmailAndPassword(auth, loginEmail, pw);
-      if (!cred.user.emailVerified) { await sendEmailVerification(cred.user); await signOut(auth); return msgEl.innerText = "Email not verified yet! Check your inbox."; }
-      document.getElementById('authModal').style.display = 'none';
-    } catch (err) { msgEl.innerText = err.message; }
-  }
-};
-
 document.getElementById('openProfileBtn').onclick = () => {
   if (!auth.currentUser || !currentUserProfile) return;
   document.getElementById('profName').value = currentUserProfile.displayName || '';
@@ -220,12 +159,6 @@ document.getElementById('saveProfileBtn').onclick = async () => {
   document.getElementById('openProfileBtn').innerText = `@${newUname}`;
   document.getElementById('profileModal').style.display = 'none';
   alert("Profile updated!");
-};
-
-document.getElementById('resetPassBtn').onclick = async () => {
-  if (!auth.currentUser) return;
-  await sendPasswordResetEmail(auth, auth.currentUser.email);
-  alert("Password reset link sent to " + auth.currentUser.email);
 };
 
 const defaultQuotes = [{ id: 'demo1', text: "Arise, awake, and stop not till the goal is reached.", author: "Swami Vivekananda", category: "Motivation", isDemo: true }];
@@ -274,40 +207,17 @@ window.selectSubject = (subj) => { activeBookCat = subj; document.querySelectorA
 document.getElementById('searchInput').onkeyup = renderAll;
 document.getElementById('openAuthBtn').onclick = () => { document.getElementById('authMsg').innerText = ''; document.getElementById('authModal').style.display = 'flex'; };
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
-document.getElementById('openUploadBtn').onclick = () => {
-  document.getElementById('editDocId').value = '';
-  document.getElementById('modalHeading').innerText = 'Add to Read24x7';
-  document.getElementById('typeSelectorWrap').style.display = 'block';
-  ['qText','qAuthor','bTitle','bAuthor','bCategory','bDesc','bLink'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('uploadModal').style.display = 'flex';
-};
-document.getElementById('uploadType').onchange = (e) => {
-  document.getElementById('quoteFields').style.display = e.target.value === 'quote' ? 'block' : 'none';
-  document.getElementById('bookFields').style.display = e.target.value === 'book' ? 'block' : 'none';
-};
+document.getElementById('openUploadBtn').onclick = () => { document.getElementById('editDocId').value = ''; document.getElementById('modalHeading').innerText = 'Add to Read24x7'; document.getElementById('typeSelectorWrap').style.display = 'block'; ['qText','qAuthor','bTitle','bAuthor','bCategory','bDesc','bLink'].forEach(id => document.getElementById(id).value = ''); document.getElementById('uploadModal').style.display = 'flex'; };
+document.getElementById('uploadType').onchange = (e) => { document.getElementById('quoteFields').style.display = e.target.value === 'quote' ? 'block' : 'none'; document.getElementById('bookFields').style.display = e.target.value === 'book' ? 'block' : 'none'; };
 
 document.addEventListener('click', async (e) => {
   if (e.target.dataset.close) document.getElementById(e.target.dataset.close).style.display = 'none';
-  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn')) {
-    document.querySelectorAll('.filter-btn:not(.book-cat-btn)').forEach(b => b.classList.remove('active'));
-    e.target.classList.add('active'); activeCategory = e.target.dataset.cat; renderAll();
-  }
-  if (e.target.classList.contains('book-cat-btn')) {
-    document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.remove('active'));
-    e.target.classList.add('active'); activeBookCat = e.target.dataset.bcat; renderAll();
-  }
-  if (e.target.dataset.copy) {
-    navigator.clipboard.writeText(decodeURIComponent(e.target.dataset.copy));
-    e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500);
-  }
+  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn')) { document.querySelectorAll('.filter-btn:not(.book-cat-btn)').forEach(b => b.classList.remove('active')); e.target.classList.add('active'); activeCategory = e.target.dataset.cat; renderAll(); }
+  if (e.target.classList.contains('book-cat-btn')) { document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.remove('active')); e.target.classList.add('active'); activeBookCat = e.target.dataset.bcat; renderAll(); }
+  if (e.target.dataset.copy) { navigator.clipboard.writeText(decodeURIComponent(e.target.dataset.copy)); e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500); }
   if (e.target.dataset.approve && isAdminUser()) { await updateDoc(doc(db, "submissions", e.target.dataset.approve), { status: "approved" }); loadFromDatabase(); }
   if (e.target.dataset.delete && isAdminUser() && confirm("Delete this item?")) { await deleteDoc(doc(db, "submissions", e.target.dataset.delete)); loadFromDatabase(); }
-  if (e.target.dataset.quiz) {
-    const book = allBooks.find(b => b.id === e.target.dataset.quiz); if (!book || !book.quiz) return;
-    activeQuizData = book.quiz; document.getElementById('quizTitle').innerText = book.title + " — Quiz"; document.getElementById('quizScore').innerText = '';
-    document.getElementById('quizBody').innerHTML = activeQuizData.map((item, idx) => `<div style="margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px dashed var(--border-soft);"><div style="font-weight:600;margin-bottom:0.4rem;">Q${idx+1}. ${item.q}</div>${item.options.map((opt, oi) => `<label style="display:block;font-size:0.9rem;margin:0.2rem 0;cursor:pointer;"><input type="radio" name="q_${idx}" value="${oi}"> ${opt}</label>`).join('')}</div>`).join('');
-    document.getElementById('quizModal').style.display = 'flex';
-  }
+  if (e.target.dataset.quiz) { const book = allBooks.find(b => b.id === e.target.dataset.quiz); if (!book || !book.quiz) return; activeQuizData = book.quiz; document.getElementById('quizTitle').innerText = book.title + " — Quiz"; document.getElementById('quizScore').innerText = ''; document.getElementById('quizBody').innerHTML = activeQuizData.map((item, idx) => `<div style="margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px dashed var(--border-soft);"><div style="font-weight:600;margin-bottom:0.4rem;">Q${idx+1}. ${item.q}</div>${item.options.map((opt, oi) => `<label style="display:block;font-size:0.9rem;margin:0.2rem 0;cursor:pointer;"><input type="radio" name="q_${idx}" value="${oi}"> ${opt}</label>`).join('')}</div>`).join(''); document.getElementById('quizModal').style.display = 'flex'; }
   if (e.target.dataset.editQ && isAdminUser()) {
     const item = allQuotes.find(q => q.id === e.target.dataset.editQ); if (!item) return;
     document.getElementById('editDocId').value = item.id; document.getElementById('modalHeading').innerText = 'Edit Quote';
@@ -328,15 +238,15 @@ document.addEventListener('click', async (e) => {
 });
 
 document.getElementById('checkQuizBtn').onclick = () => {
-  let score = 0; activeQuizData.forEach((item, idx) => { const sel = document.querySelector(`input[name="q_${idx}"]:checked`); if (sel && Number(sel.value) === item.ans) score++; });
+  let score = 0;
+  activeQuizData.forEach((item, idx) => { const sel = document.querySelector(`input[name="q_${idx}"]:checked`); if (sel && Number(sel.value) === item.ans) score++; });
   document.getElementById('quizScore').innerText = `Your Score: ${score} / ${activeQuizData.length}`;
 };
 
 document.getElementById('submitBtn').onclick = async () => {
-  const user = auth.currentUser; if (!user || !user.emailVerified) return alert("Please verify your email first!");
+  const user = auth.currentUser; if (!user) return alert("Please login first!");
   const editId = document.getElementById('editDocId').value, type = document.getElementById('uploadType').value;
-  const status = isAdminUser() ? "approved" : "pending";
-  const payload = { type, status };
+  const status = isAdminUser() ? "approved" : "pending", payload = { type, status };
   if (type === "quote") {
     payload.text = document.getElementById('qText').value.trim(); payload.author = document.getElementById('qAuthor').value.trim() || "Unknown"; payload.category = document.getElementById('qCategory').value;
     if (!payload.text) return alert("Quote likhein!");

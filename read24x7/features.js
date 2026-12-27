@@ -208,4 +208,227 @@ function enhanceCards() {
     if (card.querySelector('.share-save-bar')) return;
     const titleEl = card.querySelector('.book-title') || card.querySelector('.quote-text');
     if (!titleEl) return;
-    const titleText =
+    const titleText = titleEl.innerText.trim();
+    const pdfBtn = card.querySelector('.btn-pdf');
+    const shareUrl = safeHttpsHref(pdfBtn ? pdfBtn.href : siteHome, siteHome);
+    const shareMsg = encodeURIComponent(titleText + " — Read & Download Free on Read24x7: " + shareUrl);
+    const waLink = waPrefix + shareMsg;
+    const tgLink = tgPrefix + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(titleText);
+
+    const bar = document.createElement('div');
+    bar.className = 'share-save-bar';
+    bar.style.cssText = 'display:flex; gap:0.4rem; margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border-soft); flex-wrap:wrap;';
+    bar.innerHTML = `
+      <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
+      <a href="${tgLink}" target="_blank" rel="noopener noreferrer" class="copy-btn" style="background:#E0F2FE; color:#075985; text-decoration:none;">Telegram</a>
+      <button type="button" class="copy-btn save-item-btn" data-save-title="${encodeURIComponent(titleText)}" data-save-url="${encodeURIComponent(shareUrl)}">Save</button>
+    `;
+    card.appendChild(bar);
+  });
+}
+setInterval(enhanceCards, 1800);
+
+document.addEventListener('click', async (e) => {
+  if (e.target.classList.contains('save-item-btn')) {
+    const user = auth.currentUser;
+    if (!user) return alert("Please Sign In with Google first to save bookmarks!");
+    const title = decodeURIComponent(e.target.dataset.saveTitle || '');
+    const url = safeHttpsHref(decodeURIComponent(e.target.dataset.saveUrl || siteHome), siteHome);
+    try {
+      await setDoc(doc(db, "users", user.uid), { savedItems: arrayUnion({ title, url }) }, { merge: true });
+      e.target.innerText = "Saved!";
+    } catch (err) {
+      console.warn("Save bookmark error:", err);
+      alert("Bookmark save nahi ho paya.");
+    }
+  }
+});
+
+document.getElementById('openSavedBtn')?.addEventListener('click', async () => {
+  const user = auth.currentUser;
+  if (!user) return alert("Please Sign In with Google first to view Saved Bookmarks!");
+  const modal = document.getElementById('savedModal');
+  const body = document.getElementById('savedListBody');
+  if (modal) modal.style.display = 'flex';
+  if (!body) return;
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    const items = snap.exists() ? (snap.data().savedItems || []) : [];
+    body.innerHTML = items.length ? items.map(it => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.7rem; border-bottom:1px solid var(--border-soft);">
+        <div style="font-size:0.86rem; font-weight:600;">${escapeHtml(it.title || '')}</div>
+        <a href="${safeHttpsHref(it.url, siteHome)}" target="_blank" rel="noopener noreferrer" class="btn" style="padding:0.3rem 0.7rem; font-size:0.78rem; text-decoration:none;">Open</a>
+      </div>`).join('') : '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No bookmarks yet. Click "Save" on any PDF or Quote!</p>';
+  } catch (err) {
+    console.warn("Saved bookmarks load error:", err);
+    body.innerHTML = '<p style="color:#EF4444;">Unable to load saved bookmarks.</p>';
+  }
+});
+
+// 4. 24x7 Graphical AI Study Tutor
+const aiWidget = document.createElement('div');
+aiWidget.innerHTML = `
+  <button id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.25rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 22px rgba(29,59,139,0.4);">Ask AI Tutor</button>
+  <div class="modal-overlay" id="aiBotModal">
+    <div class="modal-box" style="max-width:540px; padding:1.2rem;">
+      <span class="close-modal" data-close-feat="aiBotModal">&times;</span>
+      <div style="display:flex; align-items:center; gap:0.6rem; border-bottom:1px solid var(--border-soft); padding-bottom:0.6rem; margin-bottom:0.6rem;">
+        <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem;">AI</div>
+        <div>
+          <h3 style="color:#1D3B8B; font-size:1.05rem; line-height:1.1;">Read24x7 Graphical AI Tutor</h3>
+          <span style="font-size:0.72rem; color:#10B981; font-weight:600;">Online • Solves Photos, Graphs &amp; Exam Doubts</span>
+        </div>
+      </div>
+
+      <div id="aiChatBox" style="height:310px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:14px; padding:0.85rem; margin-bottom:0.6rem; display:flex; flex-direction:column; gap:0.75rem;">
+        <div style="align-self:flex-start; background:var(--bg-card); border:1px solid var(--border-soft); padding:0.7rem 0.9rem; border-radius:14px 14px 14px 4px; max-width:86%; font-size:0.84rem;">
+          <strong>AI Tutor:</strong> Namaste! Mujhse koi bhi question poochein, <strong>Photo</strong> upload karein, ya <strong>Graph / Diagram</strong> banwayein!
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+        <button type="button" class="copy-btn ai-chip" data-prompt="Draw a labeled right-angled triangle and explain Pythagoras theorem">Triangle Graph</button>
+        <button type="button" class="copy-btn ai-chip" data-prompt="Show a bar graph comparing GDP growth of India 2022 to 2026">Bar Chart</button>
+        <button type="button" class="copy-btn ai-chip" data-prompt="Explain Article 356 in simple Hinglish bullets">Polity Trick</button>
+      </div>
+
+      <div id="aiImgPreviewWrap" style="display:none; align-items:center; justify-content:space-between; background:#EEF2FF; padding:0.35rem 0.7rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.76rem; color:#1D3B8B;">
+        <span id="aiImgName">Image attached</span>
+        <button type="button" id="aiClearImg" style="background:none; border:none; color:#EF4444; font-weight:700; cursor:pointer;">Remove</button>
+      </div>
+
+      <div style="display:flex; gap:0.45rem; align-items:center;">
+        <label for="aiImgInput" class="copy-btn" style="padding:0.62rem 0.8rem; cursor:pointer; margin:0; font-weight:700;">Photo</label>
+        <input type="file" id="aiImgInput" accept="image/*" style="display:none;">
+        <input type="text" id="aiQInput" placeholder="Ask question or request a graph..." style="flex:1; padding:0.62rem; border-radius:10px; border:1.5px solid var(--border-soft); background:var(--bg-body); color:var(--text-main); font-size:0.85rem;">
+        <button class="btn" id="aiSendBtn">Send</button>
+      </div>
+    </div>
+  </div>
+`;
+document.body.appendChild(aiWidget);
+
+let aiImgBase64 = null, aiImgMime = null, aiImgDataUrl = null;
+
+document.getElementById('aiFloatBtn')?.addEventListener('click', () => {
+  const modal = document.getElementById('aiBotModal');
+  if (modal) modal.style.display = 'flex';
+});
+document.querySelectorAll('.ai-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const inp = document.getElementById('aiQInput');
+    if (inp) inp.value = btn.dataset.prompt || '';
+    document.getElementById('aiSendBtn')?.click();
+  });
+});
+
+document.getElementById('aiImgInput')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 800;
+      const scale = img.width > maxW ? (maxW / img.width) : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      aiImgDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      aiImgBase64 = aiImgDataUrl.split(',')[1];
+      aiImgMime = 'image/jpeg';
+      const nameEl = document.getElementById('aiImgName');
+      const wrapEl = document.getElementById('aiImgPreviewWrap');
+      if (nameEl) nameEl.innerText = `Ready: ${file.name.slice(0, 18)}`;
+      if (wrapEl) wrapEl.style.display = 'flex';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('aiClearImg')?.addEventListener('click', () => {
+  aiImgBase64 = null; aiImgMime = null; aiImgDataUrl = null;
+  const inp = document.getElementById('aiImgInput');
+  const wrap = document.getElementById('aiImgPreviewWrap');
+  if (inp) inp.value = '';
+  if (wrap) wrap.style.display = 'none';
+});
+
+function sanitizeSvg(svgRaw) {
+  try {
+    const docSvg = new DOMParser().parseFromString(svgRaw, "image/svg+xml");
+    const svg = docSvg.querySelector("svg");
+    if (!svg || docSvg.querySelector("parsererror")) return "";
+    svg.querySelectorAll("script, foreignObject, iframe, object, embed").forEach(n => n.remove());
+    svg.querySelectorAll("*").forEach(el => {
+      [...el.attributes].forEach(attr => {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim().toLowerCase();
+        if (name.startsWith("on") || (name === "href" || name === "xlink:href") && val.startsWith("javascript:")) {
+          el.removeAttribute(attr.name);
+        }
+      });
+    });
+    return new XMLSerializer().serializeToString(svg);
+  } catch {
+    return "";
+  }
+}
+
+function formatAiReply(raw = "") {
+  const svgMatch = String(raw).match(/<svg[\s\S]*?<\/svg>/i);
+  const safeSvg = svgMatch ? sanitizeSvg(svgMatch[0]) : "";
+  const cleanText = String(raw).replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/```html|```svg|```/gi, '').trim();
+  const formatted = escapeHtml(cleanText)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+  return formatted + (safeSvg ? `<div style="margin-top:8px; overflow-x:auto;">${safeSvg}</div>` : '');
+}
+
+document.getElementById('aiSendBtn')?.addEventListener('click', async () => {
+  const inp = document.getElementById('aiQInput');
+  const q = (inp?.value || '').trim();
+  if (!q && !aiImgBase64) return;
+  const box = document.getElementById('aiChatBox');
+  if (!box) return;
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const userBubble = document.createElement('div');
+  userBubble.style.cssText = 'align-self:flex-end; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; padding:0.65rem 0.9rem; border-radius:14px 14px 4px 14px; max-width:82%; font-size:0.84rem; box-shadow:0 3px 10px rgba(29,59,139,0.2);';
+  userBubble.innerHTML = `${aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="max-width:100%; max-height:140px; border-radius:8px; display:block; margin-bottom:5px;">` : ''}<div>${escapeHtml(q || 'Verify this question image')}</div><div style="font-size:0.65rem; opacity:0.8; text-align:right; margin-top:3px;">You • ${escapeHtml(timeStr)}</div>`;
+  box.appendChild(userBubble);
+
+  const botBubble = document.createElement('div');
+  botBubble.style.cssText = 'align-self:flex-start; background:var(--bg-card); border:1px solid var(--border-soft); border-left:4px solid #D92B2B; padding:0.75rem 0.95rem; border-radius:14px 14px 14px 4px; max-width:90%; font-size:0.84rem; line-height:1.55; box-shadow:var(--shadow-card);';
+  botBubble.innerHTML = '<span style="color:var(--text-muted); font-style:italic;">AI Tutor is solving &amp; drawing...</span>';
+  box.appendChild(botBubble);
+  box.scrollTop = box.scrollHeight;
+
+  const payload = { question: q, imageBase64: aiImgBase64, mimeType: aiImgMime };
+  if (inp) inp.value = '';
+  document.getElementById('aiClearImg')?.click();
+
+  try {
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    botBubble.innerHTML = `<div style="font-size:0.72rem; font-weight:700; color:#D92B2B; margin-bottom:4px;">AI Tutor • ${escapeHtml(replyTime)}</div><div>${formatAiReply(data.reply || data.error || 'No response')}</div>`;
+  } catch (e) {
+    botBubble.innerHTML = '<span style="color:#EF4444;">Connection error, please try again.</span>';
+  }
+  box.scrollTop = box.scrollHeight;
+});
+
+onAuthStateChanged(auth, (user) => {
+  const isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+  const savedBtn = document.getElementById('openSavedBtn');
+  if (savedBtn) savedBtn.style.opacity = user ? '1' : '0.85';
+  const examsTag = document.getElementById('examsUpdatedTag');
+  if (examsTag && isAdmin) examsTag.title = 'Admin access active';
+});

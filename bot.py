@@ -13,12 +13,19 @@ firebase_admin.initialize_app(credentials.Certificate(cred_dict))
 db = firestore.client()
 
 STATE_FILE = "bot_state.json"
-state = json.load(open(STATE_FILE)) if os.path.exists(STATE_FILE) else {"part": 1}
+with open(STATE_FILE, "r", encoding="utf-8") as f:
+    state = json.load(f) if os.path.exists(STATE_FILE) else {"part": 1}
 part_num = state.get("part", 1)
 today_str = datetime.datetime.now().strftime("%d %b %Y")
 
-SUBJECTS = ["History", "Indian Polity", "Geography", "Economics", "Static GK", "General Science", "Daily Current Affairs"]
-os.makedirs("read24x7/pdfs", exist_ok=True)
+SUBJECTS = [
+    "History", "Indian Polity", "Geography", "Economics",
+    "Static GK", "General Science", "Daily Current Affairs"
+]
+
+# Change to "read24x7/pdfs" ONLY if Vercel Root Directory is set to repo root with a subfolder
+PDF_DIR = "pdfs"
+os.makedirs(PDF_DIR, exist_ok=True)
 
 def make_pdf(filename, title, subtitle, notes_list):
     pdf = FPDF()
@@ -49,6 +56,7 @@ def make_pdf(filename, title, subtitle, notes_list):
         pdf.multi_cell(180, 5.5, f"HI (Hinglish): {item.get('hi', '')}".encode('latin-1', 'replace').decode('latin-1'))
         pdf.ln(3)
     pdf.output(filename)
+
 def process_subject(subj):
     prompt = f"""Create SSC CGL, CHSL & Railway exam revision notes and 10 MCQs for: {subj} (Part {part_num}, Date: {today_str}).
     Return ONLY valid JSON:
@@ -62,12 +70,20 @@ def process_subject(subj):
         pdf_rel = f"pdfs/{safe_name}_part_{part_num}.pdf"
         title = f"{subj} — Part {part_num}"
         sub_label = f"Date: {today_str}" if subj == "Daily Current Affairs" else f"Daily Series • Part {part_num} ({today_str})"
-        make_pdf(f"read24x7/{pdf_rel}", title, sub_label, data.get("notes", []))
+        make_pdf(os.path.join(PDF_DIR, f"{safe_name}_part_{part_num}.pdf"), title, sub_label, data.get("notes", []))
         db.collection("submissions").add({
-            "type": "book", "status": "approved", "title": title, "author": "Read24x7 AI Bot",
-            "category": subj, "description": data.get("summary", f"Bilingual Notes + 10 MCQs ({today_str})"),
-            "pdfLink": "https://" + "read24x7.vercel.app/" + pdf_rel, "quiz": data.get("quiz", []),
-            "isDailySeries": True, "part": part_num, "submittedBy": "@read24x7bot", "createdAt": int(time.time() * 1000)
+            "type": "book",
+            "status": "approved",
+            "title": title,
+            "author": "Read24x7 AI Bot",
+            "category": subj,
+            "description": data.get("summary", f"Bilingual Notes + 10 MCQs ({today_str})"),
+            "pdfLink": "https://read24x7.vercel.app/" + pdf_rel,
+            "quiz": data.get("quiz", []),
+            "isDailySeries": True,
+            "part": part_num,
+            "submittedBy": "@read24x7bot",
+            "createdAt": int(time.time() * 1000)
         })
         print(f"Done: {title}")
     except Exception as e:
@@ -91,4 +107,5 @@ with ThreadPoolExecutor(max_workers=3) as executor:
 
 update_govt_exams()
 state["part"] = part_num + 1
-json.dump(state, open(STATE_FILE, "w"))
+with open(STATE_FILE, "w", encoding="utf-8") as f:
+    json.dump(state, f)

@@ -197,26 +197,107 @@ async function openPublicProfile(handle) {
 }
 
 function openDirectChat(target) {
-  const me = auth.currentUser; if (!me) return alert("Please login first to chat!");
+  const me = auth.currentUser;
+  if (!me) return alert("Please login first to chat!");
   const chatId = [me.uid, target.uid].sort().join('_');
-  document.getElementById('chatHeader').innerText = `Chat with @${target.username}`;
+  let replyToText = null;
+
+  const headerEl = document.getElementById('chatHeader');
+  headerEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-right:22px;">
+      <span>Chat with @${target.username}</span>
+      <button type="button" id="clearAllChatBtn" class="copy-btn" style="background:#FEE2E2; color:#DC2626; font-size:0.72rem;">Clear Chat</button>
+    </div>
+  `;
+
+  // Inject Reply Preview Bar above chatInput if not present
+  const chatInputEl = document.getElementById('chatInput');
+  let replyBar = document.getElementById('chatReplyBar');
+  if (!replyBar) {
+    replyBar = document.createElement('div');
+    replyBar.id = 'chatReplyBar';
+    replyBar.style.cssText = 'display:none; justify-content:space-between; align-items:center; background:#EEF2FF; border-left:3px solid #1D3B8B; padding:0.35rem 0.65rem; border-radius:8px; margin-bottom:0.45rem; font-size:0.76rem; color:#1D3B8B;';
+    chatInputEl.parentElement.parentElement.insertBefore(replyBar, chatInputEl.parentElement);
+  }
+  replyBar.style.display = 'none';
+
+  const setReply = (txt) => {
+    replyToText = txt.slice(0, 65);
+    replyBar.style.display = 'flex';
+    replyBar.innerHTML = `<span>Replying to: <em>"${replyToText}"</em></span><button type="button" id="cancelReplyBtn" style="background:none;border:none;color:#EF4444;font-weight:700;cursor:pointer;">&times;</button>`;
+    document.getElementById('cancelReplyBtn').onclick = () => { replyToText = null; replyBar.style.display = 'none'; };
+    chatInputEl.focus();
+  };
+
   document.getElementById('chatModal').style.display = 'flex';
   if (chatUnsub) chatUnsub();
-  const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
-  chatUnsub = onSnapshot(q, (snap) => {
+
+  const msgCol = collection(db, "chats", chatId, "messages");
+  const q = query(msgCol, orderBy("createdAt", "asc"));
+
+  chatUnsub = onSnapshot(q, async (snap) => {
     const box = document.getElementById('chatMessages');
-    box.innerHTML = snap.empty ? '<p style="font-size:0.8rem; color:var(--text-muted); text-align:center;">Say hi to start studying together!</p>' : '';
+    box.innerHTML = snap.empty ? '<p style="font-size:0.8rem; color:var(--text-muted); text-align:center;">Say hi! Swipe right on any message to reply.</p>' : '';
+
     snap.forEach(d => {
       const m = d.data(), isMine = m.sender === me.uid;
-      box.innerHTML += `<div style="align-self:${isMine?'flex-end':'flex-start'}; background:${isMine?'#D92B2B':'var(--bg-card)'}; color:${isMine?'#fff':'var(--text-main)'}; padding:0.45rem 0.8rem; border-radius:12px; max-width:78%; font-size:0.84rem; border:1px solid var(--border-soft);">${m.text}</div>`;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = `align-self:${isMine?'flex-end':'flex-start'}; max-width:80%; transition:transform 0.18s ease; touch-action:pan-y;`;
+
+      const bubble = document.createElement('div');
+      bubble.style.cssText = `background:${isMine?'#D92B2B':'var(--bg-card)'}; color:${isMine?'#fff':'var(--text-main)'}; padding:0.5rem 0.8rem; border-radius:12px; font-size:0.84rem; border:1px solid var(--border-soft);`;
+      bubble.innerHTML = `
+        ${m.replyTo ? `<div style="font-size:0.72rem; opacity:0.85; background:rgba(0,0,0,0.12); padding:3px 6px; border-radius:6px; margin-bottom:4px; border-left:2px solid #FACC15;">&#8617; ${m.replyTo}</div>` : ''}
+        <div>${m.text}</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; font-size:0.68rem; opacity:0.85;">
+          <button type="button" class="msg-reply-btn" style="background:none;border:none;color:inherit;cursor:pointer;text-decoration:underline;">Reply</button>
+          ${isMine ? `<button type="button" class="msg-del-btn" style="background:none;border:none;color:#FDE047;cursor:pointer;text-decoration:underline;">Del</button>` : ''}
+        </div>
+      `;
+
+      // Touch Swipe-to-Reply gesture for mobile
+      let startX = 0;
+      wrap.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+      wrap.addEventListener('touchmove', (e) => {
+        const diff = e.touches[0].clientX - startX;
+        if (diff > 10 && diff < 75) wrap.style.transform = `translateX(${diff}px)`;
+      }, { passive: true });
+      wrap.addEventListener('touchend', (e) => {
+        const diff = e.changedTouches[0].clientX - startX;
+        wrap.style.transform = 'translateX(0px)';
+        if (diff > 45) setReply(m.text);
+      });
+
+      bubble.querySelector('.msg-reply-btn').onclick = () => setReply(m.text);
+      const delBtn = bubble.querySelector('.msg-del-btn');
+      if (delBtn) {
+        delBtn.onclick = async () => {
+          const { deleteDoc } = await import(base + "firebase-firestore.js");
+          await deleteDoc(doc(db, "chats", chatId, "messages", d.id));
+        };
+      }
+
+      wrap.appendChild(bubble);
+      box.appendChild(wrap);
     });
     box.scrollTop = box.scrollHeight;
+
+    document.getElementById('clearAllChatBtn').onclick = async () => {
+      if (snap.empty || !confirm("Delete all messages in this chat?")) return;
+      const { deleteDoc } = await import(base + "firebase-firestore.js");
+      snap.forEach(item => deleteDoc(doc(db, "chats", chatId, "messages", item.id)));
+    };
   });
+
   document.getElementById('sendChatBtn').onclick = async () => {
-    const txt = document.getElementById('chatInput').value.trim(); if (!txt) return;
-    document.getElementById('chatInput').value = '';
-    await addDoc(collection(db, "chats", chatId, "messages"), { sender: me.uid, text: txt, createdAt: Date.now() });
+    const txt = chatInputEl.value.trim();
+    if (!txt) return;
+    chatInputEl.value = '';
+    const payload = { sender: me.uid, text: txt, createdAt: Date.now() };
+    if (replyToText) { payload.replyTo = replyToText; replyToText = null; replyBar.style.display = 'none'; }
+    await addDoc(msgCol, payload);
   };
 }
+
 window.closeChatModal = () => { if (chatUnsub) chatUnsub(); document.getElementById('chatModal').style.display = 'none'; };
 refreshUsersCache();

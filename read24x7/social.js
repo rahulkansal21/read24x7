@@ -89,7 +89,7 @@ window.R24Social.sync = async () => {
 };
 
 const nav = document.getElementById('mainNav');
-if (nav && document.getElementById('navControls')) {
+if (nav && document.getElementById('navControls') && !document.getElementById('openIgMessengerBtn')) {
   const btn = document.createElement('button');
   btn.className = 'btn';
   btn.id = 'openIgMessengerBtn';
@@ -98,13 +98,27 @@ if (nav && document.getElementById('navControls')) {
   nav.insertBefore(btn, document.getElementById('navControls'));
 }
 
-const profBox = document.querySelector('#profileModal .modal-box');
-if (profBox) {
+// Inject extra profile fields once #profileModal .modal-box is mounted by app.js
+function mountProfileExtraFields() {
+  const profBox = document.querySelector('#profileModal .modal-box');
+  if (!profBox || document.getElementById('profPhotoUrl')) return false;
+
   const div = document.createElement('div');
+  div.id = 'r24ExtraProfileFields';
   div.innerHTML = `
-    <div style="text-align:center;margin-bottom:0.7rem;"><img id="profAvatarPreview" src="${esc(avatarUrl)}R24" style="width:66px;height:66px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;"></div>
-    <div class="form-group"><label>Profile Photo</label><input type="file" id="profPhotoFile" accept="image/*" style="margin-bottom:0.3rem;"><input type="url" id="profPhotoUrl" placeholder="Or paste image URL"></div>
-    <div class="form-group"><label>Date of Birth (DOB)</label><input type="date" id="profDob"></div>`;
+    <div style="text-align:center;margin-bottom:0.7rem;">
+      <img id="profAvatarPreview" src="${esc(avatarUrl)}R24" style="width:66px;height:66px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;">
+    </div>
+    <div class="form-group">
+      <label>Profile Photo</label>
+      <input type="file" id="profPhotoFile" accept="image/*" style="margin-bottom:0.3rem;">
+      <input type="url" id="profPhotoUrl" placeholder="Or paste image URL">
+    </div>
+    <div class="form-group">
+      <label>Date of Birth (DOB)</label>
+      <input type="date" id="profDob">
+    </div>`;
+
   const firstGroup = profBox.querySelector('.form-group');
   if (firstGroup) profBox.insertBefore(div, firstGroup);
   else profBox.appendChild(div);
@@ -119,6 +133,16 @@ if (profBox) {
       if (prevImg) prevImg.src = u;
     });
   });
+
+  return true;
+}
+
+if (!mountProfileExtraFields()) {
+  const mo = new MutationObserver(() => {
+    if (mountProfileExtraFields()) mo.disconnect();
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => mo.disconnect(), 10000);
 }
 
 const popDiv = document.createElement('div');
@@ -148,73 +172,93 @@ window.openPubUser = async (h) => {
   const flg = t.following || [];
   const isF = flw.includes(me.uid);
 
-  document.getElementById('puImg').src = safeSrc(t.photoURL) || (avatarUrl + encodeURIComponent(t.username || 'U'));
-  document.getElementById('puName').innerText = t.displayName || t.username;
-  document.getElementById('puHandle').innerText = `@${t.username}`;
-  document.getElementById('puBio').innerText = t.examTarget || 'Member';
-  document.getElementById('puDob').innerText = t.dob ? `DOB: ${t.dob}` : '';
-  document.getElementById('puFlw').innerText = flw.length;
-  document.getElementById('puFlg').innerText = flg.length;
+  const puImg = document.getElementById('puImg');
+  const puName = document.getElementById('puName');
+  const puHandle = document.getElementById('puHandle');
+  const puBio = document.getElementById('puBio');
+  const puDob = document.getElementById('puDob');
+  const puFlw = document.getElementById('puFlw');
+  const puFlg = document.getElementById('puFlg');
+
+  if (puImg) puImg.src = safeSrc(t.photoURL) || (avatarUrl + encodeURIComponent(t.username || 'U'));
+  if (puName) puName.innerText = t.displayName || t.username;
+  if (puHandle) puHandle.innerText = `@${t.username}`;
+  if (puBio) puBio.innerText = t.examTarget || 'Member';
+  if (puDob) puDob.innerText = t.dob ? `DOB: ${t.dob}` : '';
+  if (puFlw) puFlw.innerText = flw.length;
+  if (puFlg) puFlg.innerText = flg.length;
 
   const fb = document.getElementById('puFlwBtn');
   const mb = document.getElementById('puMsgBtn');
-  if (me.uid === t.uid) {
-    fb.style.display = 'none';
-    mb.style.display = 'none';
-  } else {
-    fb.style.display = 'inline-block';
-    mb.style.display = 'inline-block';
-    fb.innerText = isF ? 'Unfollow' : 'Follow';
-    fb.onclick = async () => {
-      try {
-        await updateDoc(doc(db, "users", t.uid), {
-          followers: isF ? arrayRemove(me.uid) : arrayUnion(me.uid)
-        });
-        await updateDoc(doc(db, "users", me.uid), {
-          following: isF ? arrayRemove(t.uid) : arrayUnion(t.uid)
-        });
-        window.openPubUser(h);
-      } catch (err) {
-        console.warn("Follow blocked by Firestore rules:", err.code || err);
-        alert("Follow abhi Firestore rules se block hai.");
-      }
-    };
-    mb.onclick = () => {
-      document.getElementById('pubUserModal').style.display = 'none';
-      if (window.openIgDirectToUser) window.openIgDirectToUser(t);
-    };
+  if (fb && mb) {
+    if (me.uid === t.uid) {
+      fb.style.display = 'none';
+      mb.style.display = 'none';
+    } else {
+      fb.style.display = 'inline-block';
+      mb.style.display = 'inline-block';
+      fb.innerText = isF ? 'Unfollow' : 'Follow';
+      fb.onclick = async () => {
+        try {
+          await updateDoc(doc(db, "users", t.uid), {
+            followers: isF ? arrayRemove(me.uid) : arrayUnion(me.uid)
+          });
+          await updateDoc(doc(db, "users", me.uid), {
+            following: isF ? arrayRemove(t.uid) : arrayUnion(t.uid)
+          });
+          window.openPubUser(h);
+        } catch (err) {
+          console.warn("Follow blocked by Firestore rules:", err.code || err);
+          alert("Follow abhi Firestore rules se block hai.");
+        }
+      };
+      mb.onclick = () => {
+        const pubModal = document.getElementById('pubUserModal');
+        if (pubModal) pubModal.style.display = 'none';
+        if (window.openIgDirectToUser) window.openIgDirectToUser(t);
+      };
+    }
   }
-  document.getElementById('pubUserModal').style.display = 'flex';
+  const pubModal = document.getElementById('pubUserModal');
+  if (pubModal) pubModal.style.display = 'flex';
 };
 
 document.addEventListener('click', async (e) => {
-  const closeId = e.target?.dataset?.closeSocial;
+  const target = e.target;
+  const closeId = target?.dataset?.closeSocial;
   if (closeId) {
     const el = document.getElementById(closeId);
     if (el) el.style.display = 'none';
   }
 
-  if (e.target.id === 'openProfileBtn' && auth.currentUser) {
+  if (target?.id === 'openProfileBtn' && auth.currentUser) {
+    mountProfileExtraFields();
     try {
       const s = await getDoc(doc(db, "users", auth.currentUser.uid));
       if (s.exists()) {
         const d = s.data();
-        document.getElementById('profPhotoUrl').value = d.photoURL || '';
-        document.getElementById('profDob').value = d.dob || '';
-        document.getElementById('profAvatarPreview').src = safeSrc(d.photoURL) || (avatarUrl + encodeURIComponent(d.username || 'R24'));
+        const photoEl = document.getElementById('profPhotoUrl');
+        const dobEl = document.getElementById('profDob');
+        const prevEl = document.getElementById('profAvatarPreview');
+        if (photoEl) photoEl.value = d.photoURL || '';
+        if (dobEl) dobEl.value = d.dob || '';
+        if (prevEl) {
+          prevEl.src = safeSrc(d.photoURL) || (avatarUrl + encodeURIComponent(d.username || 'R24'));
+        }
       }
     } catch (err) {
       console.warn("Profile load error:", err.code || err);
     }
   }
 
-  if (e.target.id === 'saveProfileBtn' && auth.currentUser) {
+  if (target?.id === 'saveProfileBtn' && auth.currentUser) {
     const rawUrl = (document.getElementById('profPhotoUrl')?.value || '').trim();
     const cleanUrl = rawUrl ? safeSrc(rawUrl) : '';
+    const dobVal = document.getElementById('profDob')?.value || '';
     try {
       await setDoc(doc(db, "users", auth.currentUser.uid), {
         photoURL: cleanUrl,
-        dob: document.getElementById('profDob')?.value || ''
+        dob: dobVal
       }, { merge: true });
       window.R24Social.sync();
     } catch (err) {
@@ -222,15 +266,18 @@ document.addEventListener('click', async (e) => {
     }
   }
 
-  const vUser = e.target.dataset?.vuser || e.target.dataset?.viewUser;
+  const vUser = target?.dataset?.vuser || target?.dataset?.viewUser;
   if (vUser) window.openPubUser(vUser);
 
-  if (e.target.dataset?.vimg) {
-    const imgSafe = safeSrc(e.target.dataset.vimg);
+  if (target?.dataset?.vimg) {
+    const imgSafe = safeSrc(target.dataset.vimg);
     if (imgSafe) {
-      document.getElementById('fullImgEl').src = imgSafe;
-      document.getElementById('dlImgEl').href = imgSafe;
-      document.getElementById('imgViewModal').style.display = 'flex';
+      const fullImg = document.getElementById('fullImgEl');
+      const dlImg = document.getElementById('dlImgEl');
+      const imgModal = document.getElementById('imgViewModal');
+      if (fullImg) fullImg.src = imgSafe;
+      if (dlImg) dlImg.href = imgSafe;
+      if (imgModal) imgModal.style.display = 'flex';
     }
   }
 });

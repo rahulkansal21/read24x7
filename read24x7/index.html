@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
+  <link rel="icon" href="./icon.png" type="image/png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#D92B2B" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -178,7 +179,7 @@
     /* Main Layout */
     .container { max-width: 1160px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
 
-    /* View Tabs Bar (Declutters the page!) */
+    /* View Tabs Bar */
     .view-tabs {
       display: flex;
       gap: 0.45rem;
@@ -364,7 +365,6 @@
   </header>
 
   <main class="container">
-    <!-- Clean View Switcher Tabs -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="view-tab active" data-view="all" onclick="switchView('all')">All Home</button>
       <button type="button" class="view-tab" data-view="books" onclick="switchView('books')">Study PDFs</button>

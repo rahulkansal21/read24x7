@@ -1,7 +1,10 @@
+// Wait until social.js finishes creating window.R24Social
+while (!window.R24Social || !window.R24Social.base) {
+  await new Promise(r => setTimeout(r, 50));
+}
 const S = window.R24Social;
 const { onAuthStateChanged } = await import(S.base + "firebase-auth.js");
 const { collection, doc, getDoc, updateDoc, deleteDoc, addDoc, query, orderBy, onSnapshot, arrayUnion, arrayRemove } = await import(S.base + "firebase-firestore.js");
-
 // Security helpers: prevent XSS & unsafe URLs
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

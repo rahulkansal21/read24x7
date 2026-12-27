@@ -1,7 +1,7 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
 const { initializeApp, getApp, getApps } = await import(base + "firebase-app.js");
 const { getAuth, onAuthStateChanged } = await import(base + "firebase-auth.js");
-const { getFirestore, collection, doc, getDoc, getDocs, setDoc, query, orderBy, limit, arrayUnion } = await import(base + "firebase-firestore.js");
+const { getFirestore, collection, doc, getDoc, getDocs, setDoc, query, where, orderBy, limit, arrayUnion } = await import(base + "firebase-firestore.js");
 
 const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
 
@@ -366,7 +366,7 @@ function sanitizeSvg(svgRaw) {
       [...el.attributes].forEach(attr => {
         const name = attr.name.toLowerCase();
         const val = attr.value.trim().toLowerCase();
-        if (name.startsWith("on") || (name === "href" || name === "xlink:href") && val.startsWith("javascript:")) {
+        if (name.startsWith("on") || ((name === "href" || name === "xlink:href") && val.startsWith("javascript:"))) {
           el.removeAttribute(attr.name);
         }
       });
@@ -425,10 +425,102 @@ document.getElementById('aiSendBtn')?.addEventListener('click', async () => {
   box.scrollTop = box.scrollHeight;
 });
 
+// 5. Scoped Support Card Admin DM Hook (does not touch navbar or other buttons)
+async function resolveAdminUser() {
+  const social = window.R24Social;
+  if (!social?.db) return null;
+
+  await social.sync?.();
+  const adminEmail = (social.SITE_ADMIN_EMAIL || ADMIN_EMAIL || "").toLowerCase();
+  const users = social.users || [];
+
+  let adminUser = users.find(
+    (u) =>
+      (u.email && u.email.toLowerCase() === adminEmail) ||
+      u.role === "admin" ||
+      u.isAdmin === true
+  );
+
+  if (!adminUser && adminEmail) {
+    try {
+      const snap = await getDocs(query(collection(db, "users"), where("email", "==", adminEmail)));
+      if (!snap.empty) {
+        const d = snap.docs[0];
+        adminUser = { uid: d.id, ...d.data() };
+      }
+    } catch (_) {
+      // Ignore if Firestore rules restrict email lookup
+    }
+  }
+
+  return adminUser || null;
+}
+
+window.openAdminDirectMessage = async function () {
+  const social = window.R24Social;
+  if (!social?.auth?.currentUser) {
+    alert("Admin ko direct message karne ke liye pehle Google login karein.");
+    document.getElementById("openAuthBtn")?.click();
+    return;
+  }
+
+  const adminUser = await resolveAdminUser();
+
+  if (adminUser && typeof window.openIgDirectToUser === "function") {
+    window.openIgDirectToUser(adminUser);
+    return;
+  }
+
+  if (adminUser?.username && typeof window.openPubUser === "function") {
+    window.openPubUser(adminUser.username);
+    return;
+  }
+
+  alert("Admin profile abhi directory mein sync nahi hua hai. Kripya Email Support use karein.");
+};
+
+function wireSupportAdminButton() {
+  const headings = [...document.querySelectorAll("h1, h2, h3, h4, div, p, strong")];
+  const supportCard = headings
+    .find((el) => /^direct help on read24x7$/i.test((el.textContent || "").trim()))
+    ?.closest("div[style], section, article, .card, .box");
+
+  if (!supportCard) return;
+
+  if (!supportCard.querySelector(".r24-admin-badge")) {
+    const badge = document.createElement("div");
+    badge.className = "r24-admin-badge";
+    badge.style.cssText = "font-size:0.76rem; font-weight:700; color:#1D3B8B; margin:0.35rem 0 0.55rem;";
+    badge.textContent = "Admin: Site Admin (Direct Support)";
+    const desc = supportCard.querySelector("p");
+    if (desc) desc.insertAdjacentElement("afterend", badge);
+  }
+
+  const btn = [...supportCard.querySelectorAll("button, a")].find((el) =>
+    /open messages|message admin|direct message/i.test((el.textContent || "").trim())
+  );
+
+  if (btn && !btn.dataset.adminDmWired) {
+    btn.dataset.adminDmWired = "1";
+    btn.textContent = "Message Admin";
+    btn.removeAttribute("href");
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      window.openAdminDirectMessage();
+    }, true);
+  }
+}
+
+wireSupportAdminButton();
+const supportObserver = new MutationObserver(() => wireSupportAdminButton());
+supportObserver.observe(document.body, { childList: true, subtree: true });
+
 onAuthStateChanged(auth, (user) => {
   const isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
   const savedBtn = document.getElementById('openSavedBtn');
   if (savedBtn) savedBtn.style.opacity = user ? '1' : '0.85';
   const examsTag = document.getElementById('examsUpdatedTag');
   if (examsTag && isAdmin) examsTag.title = 'Admin access active';
+  wireSupportAdminButton();
 });

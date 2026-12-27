@@ -224,26 +224,35 @@ document.getElementById('copySpotBtn').onclick = (e) => {
 
 async function loadFromDatabase() {
   try {
-    const snap = await getDocs(collection(db, "submissions"));
-    const dbQuotes = [], dbBooks = [], pending = [];
-    snap.forEach(d => {
+    const appSnap = await getDocs(query(collection(db, "submissions"), where("status", "==", "approved")));
+    const dbQuotes = [], dbBooks = [];
+    appSnap.forEach(d => {
       const item = { id: d.id, ...d.data() };
-      if (item.status === "approved") (item.type === "quote" ? dbQuotes : dbBooks).push(item);
-      else if (item.status === "pending") pending.push(item);
+      (item.type === "quote" ? dbQuotes : dbBooks).push(item);
     });
     dbBooks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     allQuotes = [...dbQuotes, ...defaultQuotes];
     allBooks = dbBooks.length ? dbBooks : [...defaultBooks];
     showRandomSpotlight();
-    document.getElementById('pendingList').innerHTML = pending.length
-      ? pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type === 'quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('')
-      : "No pending submissions right now.";
+
+    let pendingHtml = "No pending submissions right now.";
+    if (isAdminUser()) {
+      try {
+        const pendSnap = await getDocs(query(collection(db, "submissions"), where("status", "==", "pending")));
+        const pending = pendSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (pending.length) {
+          pendingHtml = pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type === 'quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('');
+        }
+      } catch (pErr) {
+        console.warn("Pending queue error:", pErr);
+      }
+    }
+    document.getElementById('pendingList').innerHTML = pendingHtml;
   } catch (err) {
     console.error(err);
   }
   renderAll();
 }
-
 function isAdminUser() {
   const u = auth.currentUser;
   return Boolean(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());

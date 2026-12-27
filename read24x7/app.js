@@ -22,7 +22,7 @@ document.getElementById('navControls').innerHTML = `
 `;
 
 document.getElementById('filterContainer').innerHTML = ['All', 'Motivation', 'Wisdom', 'Books']
-  .map((c, i) => '<button class="filter-btn ' + (i===0?'active':'') + '" data-cat="' + (c==='All'?'all':c) + '">' + c + '</button>').join('');
+  .map((c, i) => '<button class="filter-btn ' + (i === 0 ? 'active' : '') + '" data-cat="' + (c === 'All' ? 'all' : c) + '">' + c + '</button>').join('');
 
 const searchBox = document.querySelector('.search-box');
 const spotlightDiv = document.createElement('div');
@@ -42,7 +42,7 @@ const booksHeader = document.querySelector('#books-section .section-header');
 const subjBar = document.createElement('div');
 subjBar.className = 'filters';
 subjBar.innerHTML = ['All', 'History', 'Indian Polity', 'Geography', 'Economics', 'Static GK', 'General Science', 'Daily Current Affairs']
-  .map((s, i) => `<button class="filter-btn book-cat-btn ${i===0?'active':''}" data-bcat="${s==='All'?'all':s}">${s}</button>`).join('');
+  .map((s, i) => `<button class="filter-btn book-cat-btn ${i === 0 ? 'active' : ''}" data-bcat="${s === 'All' ? 'all' : s}">${s}</button>`).join('');
 booksHeader.appendChild(subjBar);
 
 document.getElementById('modalsRoot').innerHTML = `
@@ -112,10 +112,18 @@ let currentUserProfile = null;
 async function ensureUserProfile(user) {
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
-  if (snap.exists()) { currentUserProfile = snap.data(); }
-  else {
+  if (snap.exists()) {
+    currentUserProfile = snap.data();
+  } else {
     const baseUser = (user.email.split('@')[0]).toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
-    currentUserProfile = { email: user.email, displayName: user.displayName || user.email.split('@')[0], username: baseUser, examTarget: "Learner & Reader", photoURL: user.photoURL || "", createdAt: Date.now() };
+    currentUserProfile = {
+      email: user.email,
+      displayName: user.displayName || user.email.split('@')[0],
+      username: baseUser,
+      examTarget: "Learner & Reader",
+      photoURL: user.photoURL || "",
+      createdAt: Date.now()
+    };
     await setDoc(ref, currentUserProfile);
   }
   document.getElementById('openProfileBtn').innerText = `@${currentUserProfile.username}`;
@@ -133,8 +141,12 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 document.getElementById('googleLoginBtn').onclick = async () => {
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); document.getElementById('authModal').style.display = 'none'; }
-  catch (err) { document.getElementById('authMsg').innerText = err.message; }
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+    document.getElementById('authModal').style.display = 'none';
+  } catch (err) {
+    document.getElementById('authMsg').innerText = err.message;
+  }
 };
 
 document.getElementById('openProfileBtn').onclick = () => {
@@ -224,13 +236,18 @@ async function loadFromDatabase() {
     allBooks = dbBooks.length ? dbBooks : [...defaultBooks];
     showRandomSpotlight();
     document.getElementById('pendingList').innerHTML = pending.length
-      ? pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type==='quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('')
+      ? pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type === 'quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('')
       : "No pending submissions right now.";
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    console.error(err);
+  }
   renderAll();
 }
 
-function isAdminUser() { const u = auth.currentUser; return Boolean(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()); }
+function isAdminUser() {
+  const u = auth.currentUser;
+  return Boolean(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+}
 
 function renderAll() {
   const q = document.getElementById('searchInput').value.toLowerCase(), adminFlag = isAdminUser();
@@ -242,49 +259,104 @@ function renderAll() {
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => `
       <div class="book-card">
-        <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description||''}</div></div>
+        <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description || ''}</div></div>
         <div><a href="${b.pdfLink}" target="_blank" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
       </div>`).join('')
     : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
 }
 
-window.selectSubject = (subj) => { activeBookCat = subj; document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.bcat.toLowerCase() === subj.toLowerCase())); renderAll(); document.getElementById('books-section').scrollIntoView({ behavior: 'smooth' }); };
+window.selectSubject = (subj) => {
+  activeBookCat = subj;
+  document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.bcat.toLowerCase() === subj.toLowerCase()));
+  renderAll();
+  document.getElementById('books-section').scrollIntoView({ behavior: 'smooth' });
+};
 document.getElementById('searchInput').onkeyup = renderAll;
 document.getElementById('openAuthBtn').onclick = () => { document.getElementById('authMsg').innerText = ''; document.getElementById('authModal').style.display = 'flex'; };
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
-document.getElementById('openUploadBtn').onclick = () => { document.getElementById('editDocId').value = ''; document.getElementById('modalHeading').innerText = 'Add to Read24x7'; document.getElementById('typeSelectorWrap').style.display = 'block'; ['qText','qAuthor','bTitle','bAuthor','bCategory','bDesc','bLink'].forEach(id => document.getElementById(id).value = ''); document.getElementById('uploadModal').style.display = 'flex'; };
-document.getElementById('uploadType').onchange = (e) => { document.getElementById('quoteFields').style.display = e.target.value === 'quote' ? 'block' : 'none'; document.getElementById('bookFields').style.display = e.target.value === 'book' ? 'block' : 'none'; };
+document.getElementById('openUploadBtn').onclick = () => {
+  document.getElementById('editDocId').value = '';
+  document.getElementById('modalHeading').innerText = 'Add to Read24x7';
+  document.getElementById('typeSelectorWrap').style.display = 'block';
+  ['qText', 'qAuthor', 'bTitle', 'bAuthor', 'bCategory', 'bDesc', 'bLink'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('uploadModal').style.display = 'flex';
+};
+document.getElementById('uploadType').onchange = (e) => {
+  document.getElementById('quoteFields').style.display = e.target.value === 'quote' ? 'block' : 'none';
+  document.getElementById('bookFields').style.display = e.target.value === 'book' ? 'block' : 'none';
+};
 
 document.addEventListener('click', async (e) => {
   if (e.target.dataset.close) document.getElementById(e.target.dataset.close).style.display = 'none';
-  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn')) { document.querySelectorAll('.filter-btn:not(.book-cat-btn)').forEach(b => b.classList.remove('active')); e.target.classList.add('active'); activeCategory = e.target.dataset.cat; renderAll(); }
-  if (e.target.classList.contains('book-cat-btn')) { document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.remove('active')); e.target.classList.add('active'); activeBookCat = e.target.dataset.bcat; renderAll(); }
-  if (e.target.dataset.copy) { navigator.clipboard.writeText(decodeURIComponent(e.target.dataset.copy)); e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500); }
-  if (e.target.dataset.approve && isAdminUser()) { await updateDoc(doc(db, "submissions", e.target.dataset.approve), { status: "approved" }); loadFromDatabase(); }
-  if (e.target.dataset.delete && isAdminUser() && confirm("Delete this item?")) { await deleteDoc(doc(db, "submissions", e.target.dataset.delete)); loadFromDatabase(); }
-  if (e.target.dataset.quiz) { const book = allBooks.find(b => b.id === e.target.dataset.quiz); if (!book || !book.quiz) return; activeQuizData = book.quiz; document.getElementById('quizTitle').innerText = book.title + " — Quiz"; document.getElementById('quizScore').innerText = ''; document.getElementById('quizBody').innerHTML = activeQuizData.map((item, idx) => `<div style="margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px dashed var(--border-soft);"><div style="font-weight:600;margin-bottom:0.4rem;">Q${idx+1}. ${item.q}</div>${item.options.map((opt, oi) => `<label style="display:block;font-size:0.9rem;margin:0.2rem 0;cursor:pointer;"><input type="radio" name="q_${idx}" value="${oi}"> ${opt}</label>`).join('')}</div>`).join(''); document.getElementById('quizModal').style.display = 'flex'; }
+  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn')) {
+    document.querySelectorAll('.filter-btn:not(.book-cat-btn)').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    activeCategory = e.target.dataset.cat;
+    renderAll();
+  }
+  if (e.target.classList.contains('book-cat-btn')) {
+    document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    activeBookCat = e.target.dataset.bcat;
+    renderAll();
+  }
+  if (e.target.dataset.copy) {
+    navigator.clipboard.writeText(decodeURIComponent(e.target.dataset.copy));
+    e.target.innerText = "Copied!";
+    setTimeout(() => e.target.innerText = "Copy", 1500);
+  }
+  if (e.target.dataset.approve && isAdminUser()) {
+    await updateDoc(doc(db, "submissions", e.target.dataset.approve), { status: "approved" });
+    loadFromDatabase();
+  }
+  if (e.target.dataset.delete && isAdminUser() && confirm("Delete this item?")) {
+    await deleteDoc(doc(db, "submissions", e.target.dataset.delete));
+    loadFromDatabase();
+  }
+  if (e.target.dataset.quiz) {
+    const book = allBooks.find(b => b.id === e.target.dataset.quiz); if (!book || !book.quiz) return;
+    activeQuizData = book.quiz;
+    document.getElementById('quizTitle').innerText = book.title + " — Quiz";
+    document.getElementById('quizScore').innerText = '';
+    document.getElementById('quizBody').innerHTML = activeQuizData.map((item, idx) => `<div style="margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px dashed var(--border-soft);"><div style="font-weight:600;margin-bottom:0.4rem;">Q${idx + 1}. ${item.q}</div>${item.options.map((opt, oi) => `<label style="display:block;font-size:0.9rem;margin:0.2rem 0;cursor:pointer;"><input type="radio" name="q_${idx}" value="${oi}"> ${opt}</label>`).join('')}</div>`).join('');
+    document.getElementById('quizModal').style.display = 'flex';
+  }
   if (e.target.dataset.editQ && isAdminUser()) {
     const item = allQuotes.find(q => q.id === e.target.dataset.editQ); if (!item) return;
-    document.getElementById('editDocId').value = item.id; document.getElementById('modalHeading').innerText = 'Edit Quote';
-    document.getElementById('typeSelectorWrap').style.display = 'none'; document.getElementById('uploadType').value = 'quote';
-    document.getElementById('quoteFields').style.display = 'block'; document.getElementById('bookFields').style.display = 'none';
-    document.getElementById('qText').value = item.text; document.getElementById('qAuthor').value = item.author; document.getElementById('qCategory').value = item.category;
+    document.getElementById('editDocId').value = item.id;
+    document.getElementById('modalHeading').innerText = 'Edit Quote';
+    document.getElementById('typeSelectorWrap').style.display = 'none';
+    document.getElementById('uploadType').value = 'quote';
+    document.getElementById('quoteFields').style.display = 'block';
+    document.getElementById('bookFields').style.display = 'none';
+    document.getElementById('qText').value = item.text;
+    document.getElementById('qAuthor').value = item.author;
+    document.getElementById('qCategory').value = item.category;
     document.getElementById('uploadModal').style.display = 'flex';
   }
   if (e.target.dataset.editB && isAdminUser()) {
     const item = allBooks.find(b => b.id === e.target.dataset.editB); if (!item) return;
-    document.getElementById('editDocId').value = item.id; document.getElementById('modalHeading').innerText = 'Edit Book';
-    document.getElementById('typeSelectorWrap').style.display = 'none'; document.getElementById('uploadType').value = 'book';
-    document.getElementById('quoteFields').style.display = 'none'; document.getElementById('bookFields').style.display = 'block';
-    document.getElementById('bTitle').value = item.title; document.getElementById('bAuthor').value = item.author; document.getElementById('bCategory').value = item.category;
-    document.getElementById('bDesc').value = item.description || ''; document.getElementById('bLink').value = item.pdfLink;
+    document.getElementById('editDocId').value = item.id;
+    document.getElementById('modalHeading').innerText = 'Edit Book';
+    document.getElementById('typeSelectorWrap').style.display = 'none';
+    document.getElementById('uploadType').value = 'book';
+    document.getElementById('quoteFields').style.display = 'none';
+    document.getElementById('bookFields').style.display = 'block';
+    document.getElementById('bTitle').value = item.title;
+    document.getElementById('bAuthor').value = item.author;
+    document.getElementById('bCategory').value = item.category;
+    document.getElementById('bDesc').value = item.description || '';
+    document.getElementById('bLink').value = item.pdfLink;
     document.getElementById('uploadModal').style.display = 'flex';
   }
 });
 
 document.getElementById('checkQuizBtn').onclick = () => {
   let score = 0;
-  activeQuizData.forEach((item, idx) => { const sel = document.querySelector(`input[name="q_${idx}"]:checked`); if (sel && Number(sel.value) === item.ans) score++; });
+  activeQuizData.forEach((item, idx) => {
+    const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+    if (sel && Number(sel.value) === item.ans) score++;
+  });
   document.getElementById('quizScore').innerText = `Your Score: ${score} / ${activeQuizData.length}`;
 };
 
@@ -293,18 +365,29 @@ document.getElementById('submitBtn').onclick = async () => {
   const editId = document.getElementById('editDocId').value, type = document.getElementById('uploadType').value;
   const status = isAdminUser() ? "approved" : "pending", payload = { type, status };
   if (type === "quote") {
-    payload.text = document.getElementById('qText').value.trim(); payload.author = document.getElementById('qAuthor').value.trim() || "Unknown"; payload.category = document.getElementById('qCategory').value;
+    payload.text = document.getElementById('qText').value.trim();
+    payload.author = document.getElementById('qAuthor').value.trim() || "Unknown";
+    payload.category = document.getElementById('qCategory').value;
     if (!payload.text) return alert("Quote likhein!");
   } else {
-    payload.title = document.getElementById('bTitle').value.trim(); payload.author = document.getElementById('bAuthor').value.trim() || "Unknown";
-    payload.category = document.getElementById('bCategory').value.trim() || "General"; payload.description = document.getElementById('bDesc').value.trim();
+    payload.title = document.getElementById('bTitle').value.trim();
+    payload.author = document.getElementById('bAuthor').value.trim() || "Unknown";
+    payload.category = document.getElementById('bCategory').value.trim() || "General";
+    payload.description = document.getElementById('bDesc').value.trim();
     payload.pdfLink = document.getElementById('bLink').value.trim();
     if (!payload.title || !payload.pdfLink) return alert("Book Title aur PDF Link zaroori hai!");
   }
-  if (editId && isAdminUser()) { await updateDoc(doc(db, "submissions", editId), payload); alert("Updated!"); }
-  else { payload.submittedBy = `@${currentUserProfile?.username || user.email}`; payload.createdAt = Date.now(); await addDoc(collection(db, "submissions"), payload); alert(status === "approved" ? "Published live!" : "Submitted for Admin approval!"); }
-  document.getElementById('uploadModal').style.display = 'none'; loadFromDatabase();
+  if (editId && isAdminUser()) {
+    await updateDoc(doc(db, "submissions", editId), payload);
+    alert("Updated!");
+  } else {
+    payload.submittedBy = `@${currentUserProfile?.username || user.email}`;
+    payload.createdAt = Date.now();
+    await addDoc(collection(db, "submissions"), payload);
+    alert(status === "approved" ? "Published live!" : "Submitted for Admin approval!");
+  }
+  document.getElementById('uploadModal').style.display = 'none';
+  loadFromDatabase();
 };
 
 renderAll();
-```[cite: 6, 13]

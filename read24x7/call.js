@@ -153,7 +153,12 @@ async function startDmCall(targetUser, withVideo = false) {
 
   isMuted = false;
   isCamOff = !withVideo;
-  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+  } catch (err) {
+    alert("Mic/Camera permission allow karein ya device check karein.");
+    return;
+  }
 
   const localVideo = document.getElementById("r24LocalVideo");
   if (localVideo) localVideo.srcObject = localStream;
@@ -188,8 +193,10 @@ async function startDmCall(targetUser, withVideo = false) {
       return;
     }
     if (data.answer && pc && !pc.currentRemoteDescription) {
-      await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-      document.getElementById("r24CallStatus").textContent = "Connected";
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        document.getElementById("r24CallStatus").textContent = "Connected";
+      } catch {}
     }
   });
 }
@@ -216,7 +223,12 @@ async function acceptIncomingCall() {
   activeCallDocRef = ref;
 
   const withVideo = Boolean(data.withVideo);
-  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+  } catch (err) {
+    alert("Mic/Camera permission allow karein.");
+    return;
+  }
 
   const localVideo = document.getElementById("r24LocalVideo");
   if (localVideo) localVideo.srcObject = localStream;
@@ -324,10 +336,45 @@ function watchIncomingDmCalls() {
       if (title) title.textContent = `Incoming ${data.withVideo ? "Video" : "Audio"} Call`;
       if (meta) meta.textContent = `From ${data.callerName || peer.username || "User"}`;
       if (banner) banner.style.display = "block";
-    });
+    }, () => {});
   });
 
   incomingWatcherUnsub = () => unsubs.forEach(fn => fn());
+}
+
+// Auto-inject Audio & Video call buttons next to DM Clear button
+function injectDmCallButtons() {
+  const social = getSocial();
+  const clearBtn = [...document.querySelectorAll("button")].find(
+    b => (b.textContent || "").trim() === "Clear" && !b.dataset.r24CallInjected
+  );
+  if (!clearBtn || !clearBtn.parentElement) return;
+
+  const header = clearBtn.parentElement;
+  const handleMatch = (header.textContent || "").match(/@([a-zA-Z0-9._-]+)/);
+  const handle = handleMatch ? handleMatch[1].toLowerCase() : "";
+  const targetUser = (social?.users || []).find(u => (u.username || "").toLowerCase() === handle);
+  if (!targetUser) return;
+
+  clearBtn.dataset.r24CallInjected = "1";
+
+  const wrap = document.createElement("span");
+  wrap.style.cssText = "display:inline-flex; gap:0.35rem; margin-right:0.35rem;";
+
+  const audioBtn = document.createElement("button");
+  audioBtn.type = "button";
+  audioBtn.className = "copy-btn";
+  audioBtn.textContent = "Audio";
+  audioBtn.onclick = () => startDmCall(targetUser, false);
+
+  const videoBtn = document.createElement("button");
+  videoBtn.type = "button";
+  videoBtn.className = "copy-btn";
+  videoBtn.textContent = "Video";
+  videoBtn.onclick = () => startDmCall(targetUser, true);
+
+  wrap.append(audioBtn, videoBtn);
+  clearBtn.parentNode.insertBefore(wrap, clearBtn);
 }
 
 window.R24Call = {
@@ -342,4 +389,6 @@ window.R24Call = {
 document.addEventListener("DOMContentLoaded", () => {
   ensureCallUi();
   setTimeout(watchIncomingDmCalls, 1800);
+  const mo = new MutationObserver(() => injectDmCallButtons());
+  mo.observe(document.body, { childList: true, subtree: true });
 });

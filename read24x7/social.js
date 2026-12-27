@@ -326,7 +326,7 @@ function startChatsListener(user) {
   if (!user) return;
 
   const readMap = loadReadMap(user.uid);
-  const q = query(collection(db, "chats"), where("participants", "array-contains", user.uid));
+  const q = query(collection(db, "chats"), where("receiverId", "==", user.uid));
 
   let initialSnapshot = true;
   window.R24Social.chatUnsub = onSnapshot(

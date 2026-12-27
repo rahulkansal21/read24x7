@@ -170,8 +170,6 @@ async function openGroupInfo(gid) {
 function openThread(msgCol, title, isGrp, gid, dp, gAdmins) {
   const me = S.auth.currentUser; if (!me) return;
   let repTxt = null; document.getElementById('igFileClr').click();
-  const me = S.auth.currentUser; if (!me) return;
-  let repTxt = null; document.getElementById('igFileClr').click();
   const p = document.getElementById('igPage'); p.classList.add('open-chat');
   document.getElementById('igEmpty').style.display = 'none'; document.getElementById('igThread').style.display = 'flex';
   const rBtn = isGrp ? `<button type="button" id="igGMenu" class="copy-btn">Group Menu &#8942;</button>` : `<button type="button" id="igClrDm" class="copy-btn" style="color:#DC2626;">Clear</button>`;

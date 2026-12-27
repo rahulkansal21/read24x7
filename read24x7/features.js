@@ -1,15 +1,44 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
-const { getApp } = await import(base + "firebase-app.js");
-const { getAuth } = await import(base + "firebase-auth.js");
+const { initializeApp, getApp, getApps } = await import(base + "firebase-app.js");
+const { getAuth, onAuthStateChanged } = await import(base + "firebase-auth.js");
 const { getFirestore, collection, doc, getDoc, getDocs, setDoc, query, orderBy, limit, arrayUnion } = await import(base + "firebase-firestore.js");
 
-const app = getApp();
+const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD6l_sgglUFupFJyXUO-kjnrF2i_VJD8cU",
+  authDomain: atob("cmVhZDI0eDctMTQ4ZTEuZmlyZWJhc2VhcHAuY29t"),
+  projectId: "read24x7-148e1",
+  storageBucket: atob("cmVhZDI0eDctMTQ4ZTEuZmlyZWJhc2VzdG9yYWdlLmFwcA=="),
+  messagingSenderId: "170528800859",
+  appId: "1:170528800859:web:600453eb544e186de7bf7e"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+function safeHttpsHref(raw, fallback = "https://ssc.gov.in") {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.href : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Inject Govt. Exams, Leaderboard & Saved Notes buttons in Navbar
 const nav = document.getElementById('mainNav');
-if (nav) {
+if (nav && document.getElementById('navControls')) {
   const extraNav = document.createElement('span');
   extraNav.style.cssText = 'display:inline-flex; gap:0.45rem; flex-wrap:wrap; align-items:center;';
   extraNav.innerHTML = `
@@ -25,7 +54,7 @@ const featRoot = document.createElement('div');
 featRoot.innerHTML = `
   <div class="modal-overlay" id="examsModal">
     <div class="modal-box" style="max-width:680px;">
-      <span class="close-modal" onclick="document.getElementById('examsModal').style.display='none'">&times;</span>
+      <span class="close-modal" data-close-feat="examsModal">&times;</span>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.8rem;">
         <h3 style="color:#059669;">Latest Govt. Exams &amp; Job Updates</h3>
         <span id="examsUpdatedTag" style="font-size:0.75rem; background:#D1FAE5; color:#065F46; padding:0.2rem 0.6rem; border-radius:12px; font-weight:700;">Live Updates</span>
@@ -36,7 +65,7 @@ featRoot.innerHTML = `
 
   <div class="modal-overlay" id="leaderModal">
     <div class="modal-box" style="max-width:480px;">
-      <span class="close-modal" onclick="document.getElementById('leaderModal').style.display='none'">&times;</span>
+      <span class="close-modal" data-close-feat="leaderModal">&times;</span>
       <h3 style="color:var(--brand-red); margin-bottom:0.3rem;">Top Quiz Champions</h3>
       <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.9rem;">Solve daily subject quizzes to climb the leaderboard!</p>
       <div id="leaderListBody" style="max-height:360px; overflow-y:auto;">Loading rankings...</div>
@@ -45,39 +74,57 @@ featRoot.innerHTML = `
 
   <div class="modal-overlay" id="savedModal">
     <div class="modal-box" style="max-width:540px;">
-      <span class="close-modal" onclick="document.getElementById('savedModal').style.display='none'">&times;</span>
+      <span class="close-modal" data-close-feat="savedModal">&times;</span>
       <h3 style="color:var(--brand-red); margin-bottom:0.7rem;">My Saved Bookmarks</h3>
       <div id="savedListBody" style="max-height:380px; overflow-y:auto;">Loading saved items...</div>
     </div>
   </div>
 `;
 document.body.appendChild(featRoot);
+
+document.addEventListener('click', (e) => {
+  const closeId = e.target?.dataset?.closeFeat;
+  if (closeId) {
+    const el = document.getElementById(closeId);
+    if (el) el.style.display = 'none';
+  }
+});
+
 // 1. Govt. Exams Live Board
-document.getElementById('openExamsBtn').onclick = async () => {
-  document.getElementById('examsModal').style.display = 'flex';
+document.getElementById('openExamsBtn')?.addEventListener('click', async () => {
+  const modal = document.getElementById('examsModal');
   const body = document.getElementById('examsListBody');
+  if (modal) modal.style.display = 'flex';
+  if (!body) return;
   try {
     const snap = await getDoc(doc(db, "site_meta", "govt_exams"));
-    if (!snap.exists()) return body.innerHTML = '<p>No exam updates available right now.</p>';
+    if (!snap.exists()) {
+      body.innerHTML = '<p>No exam updates available right now.</p>';
+      return;
+    }
     const data = snap.data();
-    document.getElementById('examsUpdatedTag').innerText = `Updated: ${data.updatedAt || 'Today'}`;
+    const tag = document.getElementById('examsUpdatedTag');
+    if (tag) tag.innerText = `Updated: ${escapeHtml(data.updatedAt || 'Today')}`;
     body.innerHTML = (data.list || []).map(ex => `
       <div style="background:var(--bg-body); border:1px solid var(--border-soft); border-left:4px solid #059669; border-radius:12px; padding:0.9rem; margin-bottom:0.75rem;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
           <div>
-            <div style="font-weight:700; font-size:0.98rem;">${ex.exam}</div>
-            <div style="font-size:0.78rem; color:var(--text-muted);">${ex.org} • Qual: ${ex.qualification}</div>
+            <div style="font-weight:700; font-size:0.98rem;">${escapeHtml(ex.exam || '')}</div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(ex.org || '')} • Qual: ${escapeHtml(ex.qualification || '')}</div>
           </div>
-          <span style="background:#FEF3C7; color:#92400E; font-size:0.74rem; font-weight:700; padding:0.2rem 0.6rem; border-radius:8px;">Last Date: ${ex.lastDate}</span>
+          <span style="background:#FEF3C7; color:#92400E; font-size:0.74rem; font-weight:700; padding:0.2rem 0.6rem; border-radius:8px;">Last Date: ${escapeHtml(ex.lastDate || '')}</span>
         </div>
-        <div style="font-size:0.82rem; margin:0.45rem 0; color:var(--text-main);"><strong>Posts / Info:</strong> ${ex.posts}</div>
+        <div style="font-size:0.82rem; margin:0.45rem 0; color:var(--text-main);"><strong>Posts / Info:</strong> ${escapeHtml(ex.posts || '')}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.4rem;">
-          <span style="font-size:0.75rem; color:#059669; font-weight:700;">Status: ${ex.status}</span>
-          <a href="${ex.officialUrl || ('https://' + 'ssc.gov.in')}" target="_blank" rel="noopener" class="btn" style="padding:0.32rem 0.75rem; font-size:0.78rem; text-decoration:none;">Official Portal &rarr;</a>
+          <span style="font-size:0.75rem; color:#059669; font-weight:700;">Status: ${escapeHtml(ex.status || '')}</span>
+          <a href="${safeHttpsHref(ex.officialUrl)}" target="_blank" rel="noopener noreferrer" class="btn" style="padding:0.32rem 0.75rem; font-size:0.78rem; text-decoration:none;">Official Portal &rarr;</a>
         </div>
       </div>`).join('');
-  } catch (err) { body.innerHTML = '<p style="color:#EF4444;">Unable to load exam updates.</p>'; }
-};
+  } catch (err) {
+    console.warn("Exams load error:", err);
+    body.innerHTML = '<p style="color:#EF4444;">Unable to load exam updates.</p>';
+  }
+});
 
 // 2. Quiz Leaderboard & Streak Tracker
 document.getElementById('checkQuizBtn')?.addEventListener('click', async () => {
@@ -89,51 +136,68 @@ document.getElementById('checkQuizBtn')?.addEventListener('click', async () => {
   const pts = Number(match[1]) * 10;
   if (pts <= 0) return;
 
-  const uSnap = await getDoc(doc(db, "users", user.uid));
-  const uname = uSnap.exists() ? uSnap.data().username : user.email.split('@')[0];
-  const photo = uSnap.exists() ? (uSnap.data().photoURL || '') : '';
-  const todayKey = new Date().toISOString().slice(0, 10);
+  try {
+    const uSnap = await getDoc(doc(db, "users", user.uid));
+    const uname = uSnap.exists() ? (uSnap.data().username || user.email.split('@')[0]) : user.email.split('@')[0];
+    const photo = uSnap.exists() ? (uSnap.data().photoURL || '') : '';
+    const todayKey = new Date().toISOString().slice(0, 10);
 
-  const lRef = doc(db, "leaderboard", user.uid);
-  const lSnap = await getDoc(lRef);
-  const prev = lSnap.exists() ? lSnap.data() : { points: 0, quizzesTaken: 0, streak: 0, lastDay: '' };
-  const newStreak = (prev.lastDay === todayKey) ? (prev.streak || 1) : ((prev.streak || 0) + 1);
+    const lRef = doc(db, "leaderboard", user.uid);
+    const lSnap = await getDoc(lRef);
+    const prev = lSnap.exists() ? lSnap.data() : { points: 0, quizzesTaken: 0, streak: 0, lastDay: '' };
+    const newStreak = (prev.lastDay === todayKey) ? (prev.streak || 1) : ((prev.streak || 0) + 1);
 
-  await setDoc(lRef, {
-    username: uname, photoURL: photo,
-    points: (prev.points || 0) + pts,
-    quizzesTaken: (prev.quizzesTaken || 0) + 1,
-    streak: newStreak, lastDay: todayKey
-  }, { merge: true });
+    await setDoc(lRef, {
+      username: uname,
+      photoURL: safeHttpsHref(photo, ""),
+      points: (prev.points || 0) + pts,
+      quizzesTaken: (prev.quizzesTaken || 0) + 1,
+      streak: newStreak,
+      lastDay: todayKey
+    }, { merge: true });
+  } catch (err) {
+    console.warn("Leaderboard update blocked:", err);
+  }
 });
 
-document.getElementById('openLeaderBtn').onclick = async () => {
-  document.getElementById('leaderModal').style.display = 'flex';
+document.getElementById('openLeaderBtn')?.addEventListener('click', async () => {
+  const modal = document.getElementById('leaderModal');
   const body = document.getElementById('leaderListBody');
+  if (modal) modal.style.display = 'flex';
+  if (!body) return;
   try {
     const q = query(collection(db, "leaderboard"), orderBy("points", "desc"), limit(15));
     const snap = await getDocs(q);
-    if (snap.empty) return body.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No scores yet. Take a quiz to be #1!</p>';
+    if (snap.empty) {
+      body.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No scores yet. Take a quiz to be #1!</p>';
+      return;
+    }
     let rank = 1, html = '';
     const avatarBase = atob("aHR0cHM6Ly9hcGkuZGljZWJlYXIuY29tLzcueC9pbml0aWFscy9zdmc/c2VlZD0=");
     snap.forEach(d => {
       const u = d.data();
+      const uname = escapeHtml(u.username || 'reader');
+      const avatar = safeHttpsHref(u.photoURL, avatarBase + encodeURIComponent(uname));
       html += `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem; border-bottom:1px solid var(--border-soft);">
           <div style="display:flex; align-items:center; gap:0.65rem;">
             <strong style="width:24px; color:var(--brand-red);">#${rank++}</strong>
-            <img src="${u.photoURL || (avatarBase + u.username)}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
+            <img src="${avatar}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
             <div>
-              <div style="font-weight:700; font-size:0.88rem;">@${u.username}</div>
-              <div style="font-size:0.74rem; color:var(--text-muted);">Streak: ${u.streak || 1} day(s) • Quizzes: ${u.quizzesTaken || 1}</div>
+              <div style="font-weight:700; font-size:0.88rem;">@${uname}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">Streak: ${Number(u.streak || 1)} day(s) • Quizzes: ${Number(u.quizzesTaken || 1)}</div>
             </div>
           </div>
-          <span style="background:#EEF2FF; color:#1D3B8B; font-weight:800; font-size:0.82rem; padding:0.25rem 0.65rem; border-radius:12px;">${u.points} pts</span>
+          <span style="background:#EEF2FF; color:#1D3B8B; font-weight:800; font-size:0.82rem; padding:0.25rem 0.65rem; border-radius:12px;">${Number(u.points || 0)} pts</span>
         </div>`;
     });
     body.innerHTML = html;
-  } catch (err) { body.innerHTML = '<p>Unable to load leaderboard.</p>'; }
-};
+  } catch (err) {
+    console.warn("Leaderboard load error:", err);
+    body.innerHTML = '<p>Unable to load leaderboard.</p>';
+  }
+});
+
 // 3. Bookmarks & Fixed WhatsApp / Telegram Share Buttons
 const siteHome = atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw");
 const waPrefix = atob("aHR0cHM6Ly9hcGkud2hhdHNhcHAuY29tL3NlbmQ/dGV4dD0=");
@@ -144,171 +208,4 @@ function enhanceCards() {
     if (card.querySelector('.share-save-bar')) return;
     const titleEl = card.querySelector('.book-title') || card.querySelector('.quote-text');
     if (!titleEl) return;
-    const titleText = titleEl.innerText.trim();
-    const pdfBtn = card.querySelector('.btn-pdf');
-    const shareUrl = pdfBtn ? pdfBtn.href : siteHome;
-    const shareMsg = encodeURIComponent(titleText + " — Read & Download Free on Read24x7: " + shareUrl);
-    const waLink = waPrefix + shareMsg;
-    const tgLink = tgPrefix + encodeURIComponent(shareUrl) + "&text=" + encodeURIComponent(titleText);
-
-    const bar = document.createElement('div');
-    bar.className = 'share-save-bar';
-    bar.style.cssText = 'display:flex; gap:0.4rem; margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border-soft); flex-wrap:wrap;';
-    bar.innerHTML = `
-      <a href="${waLink}" target="_blank" rel="noopener" class="copy-btn" style="background:#DCFCE7; color:#166534; text-decoration:none;">WhatsApp</a>
-      <a href="${tgLink}" target="_blank" rel="noopener" class="copy-btn" style="background:#E0F2FE; color:#075985; text-decoration:none;">Telegram</a>
-      <button type="button" class="copy-btn save-item-btn" data-save-title="${encodeURIComponent(titleText)}" data-save-url="${encodeURIComponent(shareUrl)}">Save</button>
-    `;
-    card.appendChild(bar);
-  });
-}
-setInterval(enhanceCards, 1800);
-
-document.addEventListener('click', async (e) => {
-  if (e.target.classList.contains('save-item-btn')) {
-    const user = auth.currentUser;
-    if (!user) return alert("Please Sign In with Google first to save bookmarks!");
-    const title = decodeURIComponent(e.target.dataset.saveTitle);
-    const url = decodeURIComponent(e.target.dataset.saveUrl);
-    await setDoc(doc(db, "users", user.uid), { savedItems: arrayUnion({ title, url }) }, { merge: true });
-    e.target.innerText = "Saved!";
-  }
-});
-
-document.getElementById('openSavedBtn').onclick = async () => {
-  const user = auth.currentUser;
-  if (!user) return alert("Please Sign In with Google first to view Saved Bookmarks!");
-  document.getElementById('savedModal').style.display = 'flex';
-  const body = document.getElementById('savedListBody');
-  const snap = await getDoc(doc(db, "users", user.uid));
-  const items = snap.exists() ? (snap.data().savedItems || []) : [];
-  body.innerHTML = items.length ? items.map(it => `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.7rem; border-bottom:1px solid var(--border-soft);">
-      <div style="font-size:0.86rem; font-weight:600;">${it.title}</div>
-      <a href="${it.url}" target="_blank" class="btn" style="padding:0.3rem 0.7rem; font-size:0.78rem; text-decoration:none;">Open</a>
-    </div>`).join('') : '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No bookmarks yet. Click "Save" on any PDF or Quote!</p>';
-};
-
-// 4. 24x7 Graphical AI Study Tutor (Bubbles + Live Graphs + Image Solver)
-const aiWidget = document.createElement('div');
-aiWidget.innerHTML = `
-  <button id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.25rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 22px rgba(29,59,139,0.4);">Ask AI Tutor</button>
-  <div class="modal-overlay" id="aiBotModal">
-    <div class="modal-box" style="max-width:540px; padding:1.2rem;">
-      <span class="close-modal" onclick="document.getElementById('aiBotModal').style.display='none'">&times;</span>
-      <div style="display:flex; align-items:center; gap:0.6rem; border-bottom:1px solid var(--border-soft); padding-bottom:0.6rem; margin-bottom:0.6rem;">
-        <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem;">AI</div>
-        <div>
-          <h3 style="color:#1D3B8B; font-size:1.05rem; line-height:1.1;">Read24x7 Graphical AI Tutor</h3>
-          <span style="font-size:0.72rem; color:#10B981; font-weight:600;">Online • Solves Photos, Graphs &amp; Exam Doubts</span>
-        </div>
-      </div>
-
-      <div id="aiChatBox" style="height:310px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:14px; padding:0.85rem; margin-bottom:0.6rem; display:flex; flex-direction:column; gap:0.75rem;">
-        <div style="align-self:flex-start; background:var(--bg-card); border:1px solid var(--border-soft); padding:0.7rem 0.9rem; border-radius:14px 14px 14px 4px; max-width:86%; font-size:0.84rem;">
-          <strong>AI Tutor:</strong> Namaste! Mujhse koi bhi question poochein, <strong>Photo</strong> upload karein, ya <strong>Graph / Diagram</strong> banwayein!
-        </div>
-      </div>
-
-      <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.55rem;">
-        <button type="button" class="copy-btn ai-chip" data-prompt="Draw a labeled right-angled triangle and explain Pythagoras theorem">Triangle Graph</button>
-        <button type="button" class="copy-btn ai-chip" data-prompt="Show a bar graph comparing GDP growth of India 2022 to 2026">Bar Chart</button>
-        <button type="button" class="copy-btn ai-chip" data-prompt="Explain Article 356 in simple Hinglish bullets">Polity Trick</button>
-      </div>
-
-      <div id="aiImgPreviewWrap" style="display:none; align-items:center; justify-content:space-between; background:#EEF2FF; padding:0.35rem 0.7rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.76rem; color:#1D3B8B;">
-        <span id="aiImgName">Image attached</span>
-        <button type="button" id="aiClearImg" style="background:none; border:none; color:#EF4444; font-weight:700; cursor:pointer;">Remove</button>
-      </div>
-
-      <div style="display:flex; gap:0.45rem; align-items:center;">
-        <label for="aiImgInput" class="copy-btn" style="padding:0.62rem 0.8rem; cursor:pointer; margin:0; font-weight:700;">Photo</label>
-        <input type="file" id="aiImgInput" accept="image/*" style="display:none;">
-        <input type="text" id="aiQInput" placeholder="Ask question or request a graph..." style="flex:1; padding:0.62rem; border-radius:10px; border:1.5px solid var(--border-soft); background:var(--bg-body); color:var(--text-main); font-size:0.85rem;">
-        <button class="btn" id="aiSendBtn">Send</button>
-      </div>
-    </div>
-  </div>
-`;
-document.body.appendChild(aiWidget);
-let aiImgBase64 = null, aiImgMime = null, aiImgDataUrl = null;
-
-document.getElementById('aiFloatBtn').onclick = () => document.getElementById('aiBotModal').style.display = 'flex';
-document.querySelectorAll('.ai-chip').forEach(btn => {
-  btn.onclick = () => { document.getElementById('aiQInput').value = btn.dataset.prompt; document.getElementById('aiSendBtn').click(); };
-});
-
-document.getElementById('aiImgInput').onchange = (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 800;
-      const scale = img.width > maxW ? (maxW / img.width) : 1;
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      aiImgDataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      aiImgBase64 = aiImgDataUrl.split(',')[1];
-      aiImgMime = 'image/jpeg';
-      document.getElementById('aiImgName').innerText = `Ready: ${file.name.slice(0, 18)}`;
-      document.getElementById('aiImgPreviewWrap').style.display = 'flex';
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-};
-
-
-document.getElementById('aiClearImg').onclick = () => {
-  aiImgBase64 = null; aiImgMime = null; aiImgDataUrl = null;
-  document.getElementById('aiImgInput').value = '';
-  document.getElementById('aiImgPreviewWrap').style.display = 'none';
-};
-
-function formatAiReply(raw) {
-  const svgMatch = raw.match(/<svg[\s\(\S\)]*?<\/svg>/i);
-  const svgHtml = svgMatch ? svgMatch[0] : '';
-  const cleanText = raw.replace(/<svg[\s\(\S\)]*?<\/svg>/gi, '').replace(/```html|```svg|```/gi, '').trim();
-  const formatted = cleanText
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\n/g, '<br>');
-  return formatted + (svgHtml ? `<div style="margin-top:8px;">${svgHtml}</div>` : '');
-}
-
-document.getElementById('aiSendBtn').onclick = async () => {
-  const inp = document.getElementById('aiQInput');
-  const q = inp.value.trim();
-  if (!q && !aiImgBase64) return;
-  const box = document.getElementById('aiChatBox');
-  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  // User Bubble (Right-aligned)
-  const userBubble = document.createElement('div');
-  userBubble.style.cssText = 'align-self:flex-end; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; padding:0.65rem 0.9rem; border-radius:14px 14px 4px 14px; max-width:82%; font-size:0.84rem; box-shadow:0 3px 10px rgba(29,59,139,0.2);';
-  userBubble.innerHTML = `${aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="max-width:100%; max-height:140px; border-radius:8px; display:block; margin-bottom:5px;">` : ''}<div>${q || 'Verify this question image'}</div><div style="font-size:0.65rem; opacity:0.8; text-align:right; margin-top:3px;">You • ${timeStr}</div>`;
-  box.appendChild(userBubble);
-
-  // Bot Thinking Bubble (Left-aligned)
-  const botBubble = document.createElement('div');
-  botBubble.style.cssText = 'align-self:flex-start; background:var(--bg-card); border:1px solid var(--border-soft); border-left:4px solid #D92B2B; padding:0.75rem 0.95rem; border-radius:14px 14px 14px 4px; max-width:90%; font-size:0.84rem; line-height:1.55; box-shadow:var(--shadow-card);';
-  botBubble.innerHTML = '<span style="color:var(--text-muted); font-style:italic;">AI Tutor is solving &amp; drawing...</span>';
-  box.appendChild(botBubble);
-  box.scrollTop = box.scrollHeight;
-
-  const payload = { question: q, imageBase64: aiImgBase64, mimeType: aiImgMime };
-  inp.value = '';
-  document.getElementById('aiClearImg').click();
-
-  try {
-    const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    const data = await res.json();
-    const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    botBubble.innerHTML = `<div style="font-size:0.72rem; font-weight:700; color:#D92B2B; margin-bottom:4px;">AI Tutor • ${replyTime}</div><div>${formatAiReply(data.reply || data.error)}</div>`;
-  } catch (e) {
-    botBubble.innerHTML = '<span style="color:#EF4444;">Connection error, please try again.</span>';
-  }
-  box.scrollTop = box.scrollHeight;
-};
+    const titleText =

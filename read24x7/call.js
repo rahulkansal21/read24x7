@@ -81,6 +81,7 @@ let activeCallDocRef = null;
 let callDocUnsub = null;
 let remoteCandUnsub = null;
 let incomingWatcherUnsub = null;
+let lastWatcherSig = "";
 let pendingIncoming = null;
 let isMuted = false;
 let isCamOff = false;
@@ -128,15 +129,19 @@ async function setupPeerConnection(callDocRef, isCaller) {
     }
   };
 
-  remoteCandUnsub = onSnapshot(remoteCandCol, (snap) => {
-    snap.docChanges().forEach(async (ch) => {
-      if (ch.type === "added" && pc) {
-        try {
-          await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
-        } catch {}
-      }
-    });
-  });
+  remoteCandUnsub = onSnapshot(
+    remoteCandCol,
+    (snap) => {
+      snap.docChanges().forEach(async (ch) => {
+        if (ch.type === "added" && pc) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
+          } catch {}
+        }
+      });
+    },
+    () => {}
+  );
 }
 
 async function startDmCall(targetUser, withVideo = false) {
@@ -155,7 +160,7 @@ async function startDmCall(targetUser, withVideo = false) {
   isCamOff = !withVideo;
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
-  } catch (err) {
+  } catch {
     alert("Mic/Camera permission allow karein ya device check karein.");
     return;
   }
@@ -185,20 +190,24 @@ async function startDmCall(targetUser, withVideo = false) {
     updatedAt: Date.now()
   });
 
-  callDocUnsub = onSnapshot(callDocRef, async (snap) => {
-    const data = snap.data();
-    if (!data) return;
-    if (data.status === "ended" || data.status === "declined") {
-      await endCall(false);
-      return;
-    }
-    if (data.answer && pc && !pc.currentRemoteDescription) {
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-        document.getElementById("r24CallStatus").textContent = "Connected";
-      } catch {}
-    }
-  });
+  callDocUnsub = onSnapshot(
+    callDocRef,
+    async (snap) => {
+      const data = snap.data();
+      if (!data) return;
+      if (data.status === "ended" || data.status === "declined") {
+        await endCall(false);
+        return;
+      }
+      if (data.answer && pc && !pc.currentRemoteDescription) {
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          document.getElementById("r24CallStatus").textContent = "Connected";
+        } catch {}
+      }
+    },
+    () => {}
+  );
 }
 
 async function rejectIncomingCall() {
@@ -225,7 +234,7 @@ async function acceptIncomingCall() {
   const withVideo = Boolean(data.withVideo);
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
-  } catch (err) {
+  } catch {
     alert("Mic/Camera permission allow karein.");
     return;
   }
@@ -250,10 +259,14 @@ async function acceptIncomingCall() {
     updatedAt: Date.now()
   });
 
-  callDocUnsub = onSnapshot(ref, (snap) => {
-    const d = snap.data();
-    if (!d || d.status === "ended") endCall(false);
-  });
+  callDocUnsub = onSnapshot(
+    ref,
+    (snap) => {
+      const d = snap.data();
+      if (!d || d.status === "ended") endCall(false);
+    },
+    () => {}
+  );
 }
 
 async function endCall(updateRemote) {
@@ -314,64 +327,98 @@ function startGroupCall(group, withVideo = true) {
   }
 }
 
-function watchIncomingDmCalls() {
+function watchIncomingDmCalls(force = false) {
   const social = getSocial();
   const me = social?.auth?.currentUser;
-  if (incomingWatcherUnsub) { incomingWatcherUnsub(); incomingWatcherUnsub = null; }
-  if (!social?.db || !me) return;
+  if (!social?.db || !me) {
+    if (incomingWatcherUnsub) { incomingWatcherUnsub(); incomingWatcherUnsub = null; }
+    lastWatcherSig = "";
+    return;
+  }
 
   ensureCallUi();
-  const peers = (social.users || []).filter(u => u.uid && u.uid !== me.uid);
+  const peers = (social.users || [])
+    .filter(u => u.uid && u.uid !== me.uid)
+    .sort((a, b) => String(a.uid).localeCompare(String(b.uid)));
+  const sig = `${me.uid}:${peers.map(p => p.uid).join(",")}`;
+  if (!force && sig === lastWatcherSig && incomingWatcherUnsub) return;
+
+  if (incomingWatcherUnsub) { incomingWatcherUnsub(); incomingWatcherUnsub = null; }
+  lastWatcherSig = sig;
 
   const unsubs = peers.map(peer => {
     const threadId = buildDmThreadId(me.uid, peer.uid);
     const callRef = doc(social.db, "chats", threadId, "calls", "active");
-    return onSnapshot(callRef, (snap) => {
-      const data = snap.data();
-      if (!data || data.status !== "ringing" || data.calleeUid !== me.uid) return;
-      pendingIncoming = { ref: callRef, data };
-      const banner = document.getElementById("r24IncomingBanner");
-      const title = document.getElementById("r24IncomingTitle");
-      const meta = document.getElementById("r24IncomingMeta");
-      if (title) title.textContent = `Incoming ${data.withVideo ? "Video" : "Audio"} Call`;
-      if (meta) meta.textContent = `From ${data.callerName || peer.username || "User"}`;
-      if (banner) banner.style.display = "block";
-    }, () => {});
+    return onSnapshot(
+      callRef,
+      (snap) => {
+        const data = snap.data();
+        if (!data || data.status !== "ringing" || data.calleeUid !== me.uid) return;
+        pendingIncoming = { ref: callRef, data };
+        const banner = document.getElementById("r24IncomingBanner");
+        const title = document.getElementById("r24IncomingTitle");
+        const meta = document.getElementById("r24IncomingMeta");
+        if (title) title.textContent = `Incoming ${data.withVideo ? "Video" : "Audio"} Call`;
+        if (meta) meta.textContent = `From ${data.callerName || peer.username || "User"}`;
+        if (banner) banner.style.display = "block";
+      },
+      () => {}
+    );
   });
 
-  incomingWatcherUnsub = () => unsubs.forEach(fn => fn());
+  incomingWatcherUnsub = () => unsubs.forEach(fn => { try { fn(); } catch {} });
 }
 
-// Auto-inject Audio & Video call buttons next to DM Clear button
+async function resolveUserByHandle(handle) {
+  const social = getSocial();
+  if (!social?.sync) return null;
+  await social.sync();
+  return (social.users || []).find(
+    u => String(u.username || u.handle || "").toLowerCase() === handle
+  ) || null;
+}
+
 function injectDmCallButtons() {
   const social = getSocial();
   const clearBtn = [...document.querySelectorAll("button")].find(
-    b => (b.textContent || "").trim() === "Clear" && !b.dataset.r24CallInjected
+    b => (b.textContent || "").trim() === "Clear"
   );
   if (!clearBtn || !clearBtn.parentElement) return;
 
   const header = clearBtn.parentElement;
+  if (header.querySelector("[data-r24-call-wrap='1']")) return;
+
   const handleMatch = (header.textContent || "").match(/@([a-zA-Z0-9._-]+)/);
   const handle = handleMatch ? handleMatch[1].toLowerCase() : "";
-  const targetUser = (social?.users || []).find(u => (u.username || "").toLowerCase() === handle);
-  if (!targetUser) return;
+  if (!handle) return;
 
-  clearBtn.dataset.r24CallInjected = "1";
+  const targetUser = (social?.users || []).find(
+    u => String(u.username || u.handle || "").toLowerCase() === handle
+  );
 
   const wrap = document.createElement("span");
+  wrap.dataset.r24CallWrap = "1";
   wrap.style.cssText = "display:inline-flex; gap:0.35rem; margin-right:0.35rem;";
 
   const audioBtn = document.createElement("button");
   audioBtn.type = "button";
   audioBtn.className = "copy-btn";
   audioBtn.textContent = "Audio";
-  audioBtn.onclick = () => startDmCall(targetUser, false);
+  audioBtn.onclick = async () => {
+    const user = targetUser || (await resolveUserByHandle(handle));
+    if (!user) return alert("User profile abhi sync nahi hua.");
+    startDmCall(user, false);
+  };
 
   const videoBtn = document.createElement("button");
   videoBtn.type = "button";
   videoBtn.className = "copy-btn";
   videoBtn.textContent = "Video";
-  videoBtn.onclick = () => startDmCall(targetUser, true);
+  videoBtn.onclick = async () => {
+    const user = targetUser || (await resolveUserByHandle(handle));
+    if (!user) return alert("User profile abhi sync nahi hua.");
+    startDmCall(user, true);
+  };
 
   wrap.append(audioBtn, videoBtn);
   clearBtn.parentNode.insertBefore(wrap, clearBtn);
@@ -383,12 +430,17 @@ window.R24Call = {
   startGroupAudioCall: (group) => startGroupCall(group, false),
   startGroupVideoCall: (group) => startGroupCall(group, true),
   endCall: () => endCall(true),
-  refreshWatchers: watchIncomingDmCalls
+  refreshWatchers: () => watchIncomingDmCalls(true)
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   ensureCallUi();
-  setTimeout(watchIncomingDmCalls, 1800);
-  const mo = new MutationObserver(() => injectDmCallButtons());
+  watchIncomingDmCalls(true);
+  injectDmCallButtons();
+
+  const mo = new MutationObserver(() => {
+    injectDmCallButtons();
+    watchIncomingDmCalls(false);
+  });
   mo.observe(document.body, { childList: true, subtree: true });
 });

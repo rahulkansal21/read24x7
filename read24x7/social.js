@@ -241,41 +241,152 @@ document.getElementById('createGroupBtn').onclick = async () => {
   const topic = document.getElementById('newGroupTopic').value.trim() || "General Study";
   if (!name) return alert("Enter a group name!");
   const myProf = allUsersCache.find(u => u.uid === me.uid);
-  await addDoc(collection(db, "study_groups"), {
+  const docRef = await addDoc(collection(db, "study_groups"), {
     name, topic, createdBy: myProf?.username || me.email.split('@')[0],
-    members: [me.uid], createdAt: Date.now()
+    adminUid: me.uid, members: [me.uid], createdAt: Date.now()
   });
   document.getElementById('newGroupName').value = '';
   document.getElementById('newGroupTopic').value = '';
-  loadStudyGroups();
+  await loadStudyGroups();
+  openGroupManageModal(docRef.id);
 };
 
 async function loadStudyGroups() {
   const box = document.getElementById('groupListContainer');
-  if (!auth.currentUser) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">Please Sign In to join or view Study Groups.</p>';
+  const me = auth.currentUser;
+  if (!me) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">Please Sign In to view your Study Groups.</p>';
   const snap = await getDocs(collection(db, "study_groups"));
-  if (snap.empty) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No study groups yet. Create the first one above!</p>';
-  let html = '';
+  const myGroups = [];
   snap.forEach(d => {
-    const g = d.data(), count = (g.members || []).length;
-    html += `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.7rem; border-bottom:1px solid var(--border-soft);">
-        <div>
-          <div style="font-weight:700; font-size:0.9rem;">${g.name}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${g.topic} • ${count} member(s) • By @${g.createdBy}</div>
-        </div>
-        <button class="btn" style="padding:0.35rem 0.8rem; font-size:0.78rem;" data-open-group="${d.id}" data-group-name="${encodeURIComponent(g.name)}">Open Group</button>
-      </div>`;
+    const g = { id: d.id, ...d.data() };
+    if ((g.members || []).includes(me.uid)) myGroups.push(g);
   });
-  box.innerHTML = html;
+  if (!myGroups.length) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">You are not in any group yet. Create a group above or join via an Invite Link!</p>';
+  box.innerHTML = myGroups.map(g => `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.7rem; border-bottom:1px solid var(--border-soft); flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700; font-size:0.9rem;">${g.name}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">${g.topic} • ${(g.members || []).length} member(s)</div>
+      </div>
+      <div style="display:flex; gap:0.4rem;">
+        <button class="copy-btn" data-manage-group="${g.id}">Members / Invite</button>
+        <button class="btn" style="padding:0.35rem 0.8rem; font-size:0.78rem;" data-open-group="${g.id}">Chat</button>
+      </div>
+    </div>`).join('');
+
   box.querySelectorAll('[data-open-group]').forEach(btn => {
-    btn.onclick = async () => {
-      const gid = btn.dataset.openGroup, gname = decodeURIComponent(btn.dataset.groupName);
-      await updateDoc(doc(db, "study_groups", gid), { members: arrayUnion(auth.currentUser.uid) });
+    btn.onclick = () => {
+      const g = myGroups.find(x => x.id === btn.dataset.openGroup);
       document.getElementById('commModal').style.display = 'none';
-      openChatRoom(collection(db, "study_groups", gid, "messages"), `Group: ${gname}`, true);
+      openChatRoom(collection(db, "study_groups", g.id, "messages"), `Group: ${g.name}`, true, g.id);
     };
   });
+  box.querySelectorAll('[data-manage-group]').forEach(btn => {
+    btn.onclick = () => openGroupManageModal(btn.dataset.manageGroup);
+  });
+}
+
+// Group Members, Add by @username, Invite Link & Leave Group Modal
+let grpManageModal = document.getElementById('grpManageModal');
+if (!grpManageModal) {
+  grpManageModal = document.createElement('div');
+  grpManageModal.id = 'grpManageModal';
+  grpManageModal.className = 'modal-overlay';
+  grpManageModal.innerHTML = `
+    <div class="modal-box" style="max-width:460px;">
+      <span class="close-modal" onclick="document.getElementById('grpManageModal').style.display='none'">&times;</span>
+      <h3 id="gmTitle" style="color:var(--brand-red); margin-bottom:0.3rem;">Group Settings</h3>
+      <p id="gmSub" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.8rem;"></p>
+      <div style="background:var(--bg-body); padding:0.65rem; border-radius:10px; border:1px solid var(--border-soft); margin-bottom:0.8rem;">
+        <div style="font-size:0.76rem; font-weight:700; margin-bottom:0.3rem;">Invite Link (Share on WhatsApp/DM):</div>
+        <div style="display:flex; gap:0.4rem;">
+          <input type="text" id="gmInviteInput" readonly style="flex:1; font-size:0.75rem; padding:0.4rem; border-radius:6px; border:1px solid var(--border-soft);">
+          <button type="button" class="copy-btn" id="gmCopyInvite">Copy Link</button>
+        </div>
+      </div>
+      <div id="gmAddWrap" style="margin-bottom:0.8rem;">
+        <div style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Add Member by @username:</div>
+        <div style="display:flex; gap:0.4rem;">
+          <input type="text" id="gmAddUserInp" placeholder="e.g. rahul24x7" style="flex:1; padding:0.45rem; border-radius:8px; border:1px solid var(--border-soft);">
+          <button type="button" class="btn" id="gmAddUserBtn" style="padding:0.45rem 0.85rem;">Add</button>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Members List:</div>
+      <div id="gmMembersList" style="max-height:170px; overflow-y:auto; margin-bottom:0.9rem; border:1px solid var(--border-soft); border-radius:8px; padding:0.4rem;"></div>
+      <div style="display:flex; gap:0.5rem;">
+        <button type="button" class="btn btn-outline" id="gmLeaveBtn" style="flex:1; border-color:#EF4444; color:#EF4444;">Leave Group</button>
+        <button type="button" class="btn" id="gmDeleteBtn" style="display:none; flex:1; background:#DC2626;">Delete Group</button>
+      </div>
+    </div>`;
+  document.body.appendChild(grpManageModal);
+}
+
+async function openGroupManageModal(groupId) {
+  await refreshUsersCache();
+  const gRef = doc(db, "study_groups", groupId);
+  const gSnap = await getDoc(gRef);
+  if (!gSnap.exists()) return alert("Group not found!");
+  const g = gSnap.data(), me = auth.currentUser;
+  const isAdmin = me && g.adminUid === me.uid;
+  const siteBase = atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw");
+  const inviteUrl = `${siteBase}/?join=${groupId}`;
+
+  document.getElementById('gmTitle').innerText = g.name;
+  document.getElementById('gmSub').innerText = `${g.topic} • Created by @${g.createdBy}`;
+  document.getElementById('gmInviteInput').value = inviteUrl;
+  document.getElementById('gmCopyInvite').onclick = (e) => {
+    navigator.clipboard.writeText(inviteUrl);
+    e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy Link", 1500);
+  };
+
+  document.getElementById('gmAddWrap').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('gmDeleteBtn').style.display = isAdmin ? 'inline-block' : 'none';
+
+  document.getElementById('gmAddUserBtn').onclick = async () => {
+    const handle = document.getElementById('gmAddUserInp').value.trim().replace(/^@/, '').toLowerCase();
+    const found = allUsersCache.find(u => u.username && u.username.toLowerCase() === handle);
+    if (!found) return alert("Username not found! Ask them to sign in once on Read24x7.");
+    await updateDoc(gRef, { members: arrayUnion(found.uid) });
+    document.getElementById('gmAddUserInp').value = '';
+    openGroupManageModal(groupId);
+    loadStudyGroups();
+  };
+
+  const memIds = g.members || [];
+  document.getElementById('gmMembersList').innerHTML = memIds.map(uid => {
+    const u = allUsersCache.find(x => x.uid === uid) || { username: 'Member', displayName: 'Student' };
+    const canKick = isAdmin && uid !== me.uid;
+    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-soft); font-size:0.82rem;">
+      <span><strong>${u.displayName}</strong> (@${u.username}) ${uid === g.adminUid ? '👑' : ''}</span>
+      ${canKick ? `<button type="button" data-kick-uid="${uid}" style="background:none;border:none;color:#EF4444;font-size:0.74rem;cursor:pointer;font-weight:700;">Remove</button>` : ''}
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('[data-kick-uid]').forEach(btn => {
+    btn.onclick = async () => {
+      await updateDoc(gRef, { members: arrayRemove(btn.dataset.kickUid) });
+      openGroupManageModal(groupId);
+      loadStudyGroups();
+    };
+  });
+
+  document.getElementById('gmLeaveBtn').onclick = async () => {
+    if (!confirm("Leave this group?")) return;
+    await updateDoc(gRef, { members: arrayRemove(me.uid) });
+    grpManageModal.style.display = 'none';
+    document.getElementById('chatModal').style.display = 'none';
+    loadStudyGroups();
+  };
+
+  document.getElementById('gmDeleteBtn').onclick = async () => {
+    if (!confirm("Permanently delete this group for everyone?")) return;
+    await deleteDoc(gRef);
+    grpManageModal.style.display = 'none';
+    document.getElementById('chatModal').style.display = 'none';
+    loadStudyGroups();
+  };
+
+  grpManageModal.style.display = 'flex';
 }
 async function openPublicProfile(handle) {
   await refreshUsersCache();
@@ -304,20 +415,26 @@ async function openPublicProfile(handle) {
     mBtn.onclick = () => {
       document.getElementById('publicUserModal').style.display = 'none';
       const chatId = [me.uid, target.uid].sort().join('_');
-      openChatRoom(collection(db, "chats", chatId, "messages"), `Chat with @${target.username}`, false);
+      openChatRoom(collection(db, "chats", chatId, "messages"), `Chat with @${target.username}`, false, null);
     };
   }
   document.getElementById('publicUserModal').style.display = 'flex';
 }
 
-function openChatRoom(msgCol, titleText, isGroup) {
+function openChatRoom(msgCol, titleText, isGroup, groupId) {
   const me = auth.currentUser;
   if (!me) return alert("Please login first!");
   let replyToText = null;
   document.getElementById('cancelChatImgBtn').click();
 
-  const clearHtml = !isGroup ? `<button type="button" id="clearAllChatBtn" class="copy-btn" style="background:#FEE2E2; color:#DC2626; font-size:0.72rem;">Clear Chat</button>` : '';
-  document.getElementById('chatHeader').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-right:22px;"><span>${titleText}</span>${clearHtml}</div>`;
+  const rightBtnHtml = isGroup
+    ? `<button type="button" id="chatGroupInfoBtn" class="copy-btn" style="font-size:0.72rem;">Members &amp; Invite</button>`
+    : `<button type="button" id="clearAllChatBtn" class="copy-btn" style="background:#FEE2E2; color:#DC2626; font-size:0.72rem;">Clear Chat</button>`;
+  document.getElementById('chatHeader').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-right:22px;"><span>${titleText}</span>${rightBtnHtml}</div>`;
+
+  if (isGroup && groupId) {
+    document.getElementById('chatGroupInfoBtn').onclick = () => openGroupManageModal(groupId);
+  }
 
   const replyBar = document.getElementById('chatReplyBar'), chatInputEl = document.getElementById('chatInput');
   replyBar.style.display = 'none';
@@ -378,6 +495,22 @@ function openChatRoom(msgCol, titleText, isGroup) {
     chatInputEl.value = '';
     await addDoc(msgCol, payload);
   };
+}
+
+// Auto-Join Study Group when someone opens an Invite Link (?join=GROUP_ID)
+const joinParam = new URLSearchParams(window.location.search).get('join');
+if (joinParam) {
+  const { onAuthStateChanged } = await import(base + "firebase-auth.js");
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) return alert("Please Sign In with Google to join the invited Study Group!");
+    const gRef = doc(db, "study_groups", joinParam);
+    const gSnap = await getDoc(gRef);
+    if (gSnap.exists()) {
+      await updateDoc(gRef, { members: arrayUnion(user.uid) });
+      window.history.replaceState({}, document.title, window.location.pathname);
+      openChatRoom(collection(db, "study_groups", joinParam, "messages"), `Group: ${gSnap.data().name}`, true, joinParam);
+    }
+  });
 }
 
 window.closeChatModal = () => { if (chatUnsub) chatUnsub(); document.getElementById('chatModal').style.display = 'none'; };

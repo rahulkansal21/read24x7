@@ -109,6 +109,15 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUserProfile = null;
 
+function isSafeHttpsUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 async function ensureUserProfile(user) {
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
@@ -168,8 +177,8 @@ document.getElementById('saveProfileBtn').onclick = async () => {
     const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", newUname)));
     if (!qSnap.empty) return alert("This username is already taken!");
   }
-  currentUserProfile = { ...currentUserProfile, email: user.email, displayName: newName, username: newUname, examTarget: newGoal };
-  await setDoc(doc(db, "users", user.uid), currentUserProfile, { merge: true });
+  currentUserProfile = { ...currentUserProfile, displayName: newName, username: newUname, examTarget: newGoal };
+  await setDoc(doc(db, "users", user.uid), { displayName: newName, username: newUname, examTarget: newGoal }, { merge: true });
   document.getElementById('openProfileBtn').innerText = `@${newUname}`;
   document.getElementById('profileModal').style.display = 'none';
   alert("Profile updated!");
@@ -253,6 +262,7 @@ async function loadFromDatabase() {
   }
   renderAll();
 }
+
 function isAdminUser() {
   const u = auth.currentUser;
   return Boolean(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
@@ -266,11 +276,14 @@ function renderAll() {
 
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
-    ? filteredBooks.map(b => `
+    ? filteredBooks.map(b => {
+      const safePdf = isSafeHttpsUrl(b.pdfLink) ? b.pdfLink : "#";
+      return `
       <div class="book-card">
         <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description || ''}</div></div>
-        <div><a href="${b.pdfLink}" target="_blank" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
-      </div>`).join('')
+        <div><a href="${safePdf}" target="_blank" rel="noopener noreferrer" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
+      </div>`;
+    }).join('')
     : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
 }
 
@@ -384,7 +397,9 @@ document.getElementById('submitBtn').onclick = async () => {
     payload.category = document.getElementById('bCategory').value.trim() || "General";
     payload.description = document.getElementById('bDesc').value.trim();
     payload.pdfLink = document.getElementById('bLink').value.trim();
-    if (!payload.title || !payload.pdfLink) return alert("Book Title aur PDF Link zaroori hai!");
+    if (!payload.title || !isSafeHttpsUrl(payload.pdfLink)) {
+      return alert("Valid HTTPS PDF Link zaroori hai!");
+    }
   }
   if (editId && isAdminUser()) {
     await updateDoc(doc(db, "submissions", editId), payload);

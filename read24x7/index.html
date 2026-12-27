@@ -46,7 +46,7 @@
       --shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.5);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
       background-color: var(--bg-body);
@@ -452,8 +452,12 @@
         </div>
         <div class="info-tile">
           <h4>Direct Help on Read24x7</h4>
-          <p style="margin-bottom:0.6rem;">Already signed in? Message the admin directly inside the platform chat for quick help.</p>
-          <button type="button" class="btn" style="background:linear-gradient(135deg,#E1306C,#C13584); font-size:0.78rem; padding:0.42rem 0.9rem;" onclick="document.getElementById('openIgMessengerBtn')?.click()">Open Messages</button>
+          <p style="margin-bottom:0.6rem;">Already signed in? Message or call the admin directly inside the platform.</p>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn" style="background:linear-gradient(135deg,#E1306C,#C13584); font-size:0.78rem; padding:0.42rem 0.9rem;" onclick="document.getElementById('openIgMessengerBtn')?.click()">Open Messages</button>
+            <button type="button" class="copy-btn" onclick="triggerSupportCall(false)">Audio Call</button>
+            <button type="button" class="copy-btn" onclick="triggerSupportCall(true)">Video Call</button>
+          </div>
         </div>
         <div class="info-tile">
           <h4>Rules &amp; Policies</h4>
@@ -528,6 +532,19 @@
       if (btn) btn.click();
       document.getElementById('books-section').scrollIntoView({ behavior: 'smooth' });
     }
+    function triggerSupportCall(withVideo) {
+      const social = window.R24Social;
+      const adminEmail = (social?.SITE_ADMIN_EMAIL || 'rahulkansal4956@gmail.com').toLowerCase();
+      const adminUser = (social?.users || []).find(
+        u => (u.email && u.email.toLowerCase() === adminEmail) || u.role === 'admin' || u.isAdmin === true
+      );
+      if (!adminUser || !window.R24Call) {
+        alert('Admin call abhi ready nahi hai. Kripya Open Messages ya Email Support use karein.');
+        return;
+      }
+      if (withVideo) window.R24Call.startDmVideoCall(adminUser);
+      else window.R24Call.startDmAudioCall(adminUser);
+    }
     function openPolicy(type) {
       const data = {
         privacy: { t: "Privacy Policy", b: "Read24x7 respects your privacy. Email addresses collected during Sign Up / Login are used strictly for account authentication, saving your contributions, and preventing spam. We never sell or share your personal data with third parties." },
@@ -544,6 +561,7 @@
   <script type="module" src="./social.js"></script>
   <script type="module" src="./features.js"></script>
   <script type="module" src="./groups.js"></script>
+  <script type="module" src="./call.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');

@@ -1,7 +1,9 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
 const avatarUrl = atob("aHR0cHM6Ly9hcGkuZGljZWJlYXIuY29tLzcueC9pbml0aWFscy9zdmc/c2VlZD0=");
+const SITE_ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
+
 const { getApp } = await import(base + "firebase-app.js");
-const { getAuth } = await import(base + "firebase-auth.js");
+const { getAuth, onAuthStateChanged } = await import(base + "firebase-auth.js");
 const { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, onSnapshot, arrayUnion, arrayRemove } = await import(base + "firebase-firestore.js");
 
 const app = getApp();
@@ -10,7 +12,11 @@ const db = getFirestore(app);
 
 let allUsersCache = [];
 let chatUnsub = null;
-let pendingChatImg = null;
+let pendingFile = null; // { kind: 'image'|'pdf', dataUrl, name }
+
+function isSiteAdmin(user) {
+  return Boolean(user && user.email && user.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase());
+}
 
 const nav = document.getElementById('mainNav');
 if (nav) {
@@ -76,14 +82,17 @@ socialRoot.innerHTML = `
       </div>
       <div id="groupsTabBody" style="display:none;">
         <div style="background:var(--bg-body); padding:0.75rem; border-radius:12px; border:1px solid var(--border-soft); margin-bottom:0.8rem;">
-          <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.4rem; color:var(--brand-red);">+ Create New Study Group</div>
-          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-            <input type="text" id="newGroupName" placeholder="Group Name (e.g. SSC CGL 2026)" style="flex:1; min-width:160px; padding:0.5rem; border-radius:8px; border:1px solid var(--border-soft);">
-            <input type="text" id="newGroupTopic" placeholder="Subject / Exam" style="width:130px; padding:0.5rem; border-radius:8px; border:1px solid var(--border-soft);">
-            <button type="button" class="btn" id="createGroupBtn" style="padding:0.5rem 0.9rem;">Create</button>
+          <div style="font-size:0.8rem; font-weight:700; margin-bottom:0.45rem; color:var(--brand-red);">+ Create New Study Group</div>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+            <input type="text" id="newGroupName" placeholder="Group Name (e.g. SSC CGL 2026)" style="flex:1; min-width:150px; padding:0.48rem; border-radius:8px; border:1px solid var(--border-soft);">
+            <input type="text" id="newGroupTopic" placeholder="Subject / Exam" style="width:125px; padding:0.48rem; border-radius:8px; border:1px solid var(--border-soft);">
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+            <label style="font-size:0.75rem; color:var(--text-muted); cursor:pointer;">Group DP: <input type="file" id="newGroupDpFile" accept="image/*" style="font-size:0.72rem;"></label>
+            <button type="button" class="btn" id="createGroupBtn" style="padding:0.45rem 1rem;">Create Group</button>
           </div>
         </div>
-        <div id="groupListContainer" style="max-height:290px; overflow-y:auto;">Loading study groups...</div>
+        <div id="groupListContainer" style="max-height:280px; overflow-y:auto;">Loading study groups...</div>
       </div>
     </div>
   </div>
@@ -108,18 +117,18 @@ socialRoot.innerHTML = `
   </div>
 
   <div class="modal-overlay" id="chatModal">
-    <div class="modal-box" style="max-width:480px; padding:1.2rem;">
+    <div class="modal-box" style="max-width:490px; padding:1.1rem;">
       <span class="close-modal" onclick="closeChatModal()">&times;</span>
       <div id="chatHeader" style="color:var(--brand-red); font-weight:700; margin-bottom:0.6rem;">Chat</div>
-      <div id="chatMessages" style="height:290px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:12px; padding:0.8rem; margin-bottom:0.55rem; display:flex; flex-direction:column; gap:0.55rem;"></div>
+      <div id="chatMessages" style="height:295px; overflow-y:auto; background:var(--bg-body); border:1px solid var(--border-soft); border-radius:12px; padding:0.8rem; margin-bottom:0.55rem; display:flex; flex-direction:column; gap:0.55rem;"></div>
       <div id="chatReplyBar" style="display:none; justify-content:space-between; align-items:center; background:#EEF2FF; border-left:3px solid #1D3B8B; padding:0.35rem 0.65rem; border-radius:8px; margin-bottom:0.45rem; font-size:0.76rem; color:#1D3B8B;"></div>
-      <div id="chatImgPreview" style="display:none; justify-content:space-between; align-items:center; background:#DCFCE7; padding:0.35rem 0.65rem; border-radius:8px; margin-bottom:0.45rem; font-size:0.76rem; color:#166534;">
-        <span>Image ready to send</span>
-        <button type="button" id="cancelChatImgBtn" style="background:none;border:none;color:#DC2626;font-weight:700;cursor:pointer;">Remove</button>
+      <div id="chatFilePreview" style="display:none; justify-content:space-between; align-items:center; background:#DCFCE7; padding:0.35rem 0.65rem; border-radius:8px; margin-bottom:0.45rem; font-size:0.76rem; color:#166534;">
+        <span id="chatFileName">File ready</span>
+        <button type="button" id="cancelChatFileBtn" style="background:none;border:none;color:#DC2626;font-weight:700;cursor:pointer;">Remove</button>
       </div>
-      <div style="display:flex; gap:0.45rem; align-items:center;">
-        <label for="chatImgFile" class="copy-btn" style="padding:0.58rem 0.75rem; cursor:pointer; margin:0; font-weight:700;">Photo</label>
-        <input type="file" id="chatImgFile" accept="image/*" style="display:none;">
+      <div style="display:flex; gap:0.4rem; align-items:center;">
+        <label for="chatAttachFile" class="copy-btn" style="padding:0.58rem 0.7rem; cursor:pointer; margin:0; font-weight:700; white-space:nowrap;">Photo / PDF</label>
+        <input type="file" id="chatAttachFile" accept="image/*,application/pdf" style="display:none;">
         <input type="text" id="chatInput" placeholder="Write a message..." style="flex:1; padding:0.6rem; border-radius:8px; border:1px solid var(--border-soft); background:var(--bg-body); color:var(--text-main);">
         <button class="btn" id="sendChatBtn">Send</button>
       </div>
@@ -130,7 +139,46 @@ socialRoot.innerHTML = `
     <div class="modal-box" style="max-width:520px; text-align:center;">
       <span class="close-modal" onclick="document.getElementById('imgViewerModal').style.display='none'">&times;</span>
       <img id="fullChatImg" src="" style="max-width:100%; max-height:65vh; border-radius:10px; margin-bottom:0.8rem;">
-      <div><a id="downloadChatImgBtn" href="" download="read24x7-study-note.jpg" class="btn" style="text-decoration:none; display:inline-block;">Download Image</a></div>
+      <div><a id="downloadChatImgBtn" href="" download="read24x7-photo.jpg" class="btn" style="text-decoration:none; display:inline-block;">Download Photo</a></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="grpManageModal">
+    <div class="modal-box" style="max-width:470px;">
+      <span class="close-modal" onclick="document.getElementById('grpManageModal').style.display='none'">&times;</span>
+      <div style="display:flex; align-items:center; gap:0.8rem; margin-bottom:0.8rem;">
+        <img id="gmDpPreview" src="" style="width:58px; height:58px; border-radius:50%; object-fit:cover; border:2px solid #D92B2B;">
+        <div style="flex:1;">
+          <h3 id="gmTitle" style="color:var(--brand-red); line-height:1.2;">Group</h3>
+          <p id="gmSub" style="font-size:0.76rem; color:var(--text-muted);"></p>
+        </div>
+      </div>
+      <div id="gmAdminEditBox" style="display:none; background:var(--bg-body); padding:0.6rem; border-radius:10px; border:1px solid var(--border-soft); margin-bottom:0.7rem;">
+        <div style="display:flex; gap:0.4rem; margin-bottom:0.4rem;">
+          <input type="text" id="gmRenameInp" placeholder="Edit Group Name" style="flex:1; padding:0.4rem; border-radius:6px; border:1px solid var(--border-soft); font-size:0.8rem;">
+          <button type="button" class="copy-btn" id="gmRenameBtn">Save Name</button>
+        </div>
+        <label style="font-size:0.74rem; color:#1D3B8B; font-weight:700; cursor:pointer;">Change Group DP: <input type="file" id="gmChangeDpFile" accept="image/*" style="font-size:0.72rem;"></label>
+      </div>
+      <div style="background:var(--bg-body); padding:0.6rem; border-radius:10px; border:1px solid var(--border-soft); margin-bottom:0.7rem;">
+        <div style="font-size:0.74rem; font-weight:700; margin-bottom:0.25rem;">Group Invite Link:</div>
+        <div style="display:flex; gap:0.4rem;">
+          <input type="text" id="gmInviteInput" readonly style="flex:1; font-size:0.74rem; padding:0.38rem; border-radius:6px; border:1px solid var(--border-soft);">
+          <button type="button" class="copy-btn" id="gmCopyInvite">Copy</button>
+        </div>
+      </div>
+      <div id="gmAddWrap" style="margin-bottom:0.7rem;">
+        <div style="display:flex; gap:0.4rem;">
+          <input type="text" id="gmAddUserInp" placeholder="Add member by @username..." style="flex:1; padding:0.42rem; border-radius:8px; border:1px solid var(--border-soft); font-size:0.8rem;">
+          <button type="button" class="btn" id="gmAddUserBtn" style="padding:0.42rem 0.85rem; font-size:0.8rem;">Add</button>
+        </div>
+      </div>
+      <div style="font-size:0.76rem; font-weight:700; margin-bottom:0.25rem;">Group Members &amp; Admins:</div>
+      <div id="gmMembersList" style="max-height:175px; overflow-y:auto; margin-bottom:0.8rem; border:1px solid var(--border-soft); border-radius:8px; padding:0.35rem;"></div>
+      <div style="display:flex; gap:0.5rem;">
+        <button type="button" class="btn btn-outline" id="gmLeaveBtn" style="flex:1; border-color:#EF4444; color:#EF4444;">Leave Group</button>
+        <button type="button" class="btn" id="gmDeleteBtn" style="display:none; flex:1; background:#DC2626;">Delete Group</button>
+      </div>
     </div>
   </div>
 `;
@@ -141,17 +189,32 @@ async function refreshUsersCache() {
   snap.forEach(d => allUsersCache.push({ uid: d.id, ...d.data() }));
 }
 
-document.getElementById('chatImgFile').onchange = (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  compressImageFile(file, 650, 0.72, (dataUrl) => {
-    pendingChatImg = dataUrl;
-    document.getElementById('chatImgPreview').style.display = 'flex';
-  });
+// Handle Photo (JPG/PNG) & PDF selection in Chat
+document.getElementById('chatAttachFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.type === 'application/pdf') {
+    if (file.size > 750 * 1024) return alert("PDF size 750 KB se kam hona chahiye (ya Google Drive link paste karein).");
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pendingFile = { kind: 'pdf', dataUrl: ev.target.result, name: file.name };
+      document.getElementById('chatFileName').innerText = `PDF Ready: ${file.name.slice(0, 24)}`;
+      document.getElementById('chatFilePreview').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+  } else {
+    compressImageFile(file, 680, 0.74, (dataUrl) => {
+      pendingFile = { kind: 'image', dataUrl, name: file.name || 'photo.jpg' };
+      document.getElementById('chatFileName').innerText = `Photo Ready: ${file.name.slice(0, 24)}`;
+      document.getElementById('chatFilePreview').style.display = 'flex';
+    });
+  }
 };
-document.getElementById('cancelChatImgBtn').onclick = () => {
-  pendingChatImg = null;
-  document.getElementById('chatImgFile').value = '';
-  document.getElementById('chatImgPreview').style.display = 'none';
+
+document.getElementById('cancelChatFileBtn').onclick = () => {
+  pendingFile = null;
+  document.getElementById('chatAttachFile').value = '';
+  document.getElementById('chatFilePreview').style.display = 'none';
 };
 
 document.addEventListener('click', async (e) => {
@@ -234,19 +297,33 @@ function renderUserDirectory(q) {
     </div>`).join('') : '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No users found.</p>';
 }
 
+let newGroupDpData = "";
+document.getElementById('newGroupDpFile').onchange = (e) => {
+  const f = e.target.files[0];
+  if (f) compressImageFile(f, 150, 0.75, (url) => { newGroupDpData = url; });
+};
+
 document.getElementById('createGroupBtn').onclick = async () => {
   const me = auth.currentUser;
   if (!me) return alert("Please Sign In first to create a Study Group!");
   const name = document.getElementById('newGroupName').value.trim();
   const topic = document.getElementById('newGroupTopic').value.trim() || "General Study";
   if (!name) return alert("Enter a group name!");
+  await refreshUsersCache();
   const myProf = allUsersCache.find(u => u.uid === me.uid);
+  const siteAdminUser = allUsersCache.find(u => u.email && u.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase());
+  const initialMembers = siteAdminUser ? Array.from(new Set([me.uid, siteAdminUser.uid])) : [me.uid];
+  const initialAdmins = siteAdminUser ? Array.from(new Set([me.uid, siteAdminUser.uid])) : [me.uid];
+
   const docRef = await addDoc(collection(db, "study_groups"), {
-    name, topic, createdBy: myProf?.username || me.email.split('@')[0],
-    adminUid: me.uid, members: [me.uid], createdAt: Date.now()
+    name, topic, dp: newGroupDpData || (avatarUrl + encodeURIComponent(name)),
+    createdBy: myProf?.username || me.email.split('@')[0],
+    adminUid: me.uid, admins: initialAdmins, members: initialMembers, createdAt: Date.now()
   });
   document.getElementById('newGroupName').value = '';
   document.getElementById('newGroupTopic').value = '';
+  document.getElementById('newGroupDpFile').value = '';
+  newGroupDpData = "";
   await loadStudyGroups();
   openGroupManageModal(docRef.id);
 };
@@ -254,22 +331,25 @@ document.getElementById('createGroupBtn').onclick = async () => {
 async function loadStudyGroups() {
   const box = document.getElementById('groupListContainer');
   const me = auth.currentUser;
-  if (!me) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">Please Sign In to view your Study Groups.</p>';
+  if (!me) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">Please Sign In to view Study Groups.</p>';
   const snap = await getDocs(collection(db, "study_groups"));
   const myGroups = [];
   snap.forEach(d => {
     const g = { id: d.id, ...d.data() };
-    if ((g.members || []).includes(me.uid)) myGroups.push(g);
+    if ((g.members || []).includes(me.uid) || isSiteAdmin(me)) myGroups.push(g);
   });
-  if (!myGroups.length) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">You are not in any group yet. Create a group above or join via an Invite Link!</p>';
+  if (!myGroups.length) return box.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:1rem;">No study groups yet. Create one above!</p>';
   box.innerHTML = myGroups.map(g => `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.7rem; border-bottom:1px solid var(--border-soft); flex-wrap:wrap;">
-      <div>
-        <div style="font-weight:700; font-size:0.9rem;">${g.name}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${g.topic} • ${(g.members || []).length} member(s)</div>
+      <div style="display:flex; align-items:center; gap:0.65rem;">
+        <img src="${g.dp || (avatarUrl + encodeURIComponent(g.name))}" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:1.5px solid #D92B2B;">
+        <div>
+          <div style="font-weight:700; font-size:0.9rem;">${g.name}</div>
+          <div style="font-size:0.74rem; color:var(--text-muted);">${g.topic} • ${(g.members || []).length} member(s)</div>
+        </div>
       </div>
       <div style="display:flex; gap:0.4rem;">
-        <button class="copy-btn" data-manage-group="${g.id}">Members / Invite</button>
+        <button class="copy-btn" data-manage-group="${g.id}">Info / Admins</button>
         <button class="btn" style="padding:0.35rem 0.8rem; font-size:0.78rem;" data-open-group="${g.id}">Chat</button>
       </div>
     </div>`).join('');
@@ -278,74 +358,58 @@ async function loadStudyGroups() {
     btn.onclick = () => {
       const g = myGroups.find(x => x.id === btn.dataset.openGroup);
       document.getElementById('commModal').style.display = 'none';
-      openChatRoom(collection(db, "study_groups", g.id, "messages"), `Group: ${g.name}`, true, g.id);
+      openChatRoom(collection(db, "study_groups", g.id, "messages"), g.name, true, g.id, g.dp);
     };
   });
   box.querySelectorAll('[data-manage-group]').forEach(btn => {
     btn.onclick = () => openGroupManageModal(btn.dataset.manageGroup);
   });
 }
-
-// Group Members, Add by @username, Invite Link & Leave Group Modal
-let grpManageModal = document.getElementById('grpManageModal');
-if (!grpManageModal) {
-  grpManageModal = document.createElement('div');
-  grpManageModal.id = 'grpManageModal';
-  grpManageModal.className = 'modal-overlay';
-  grpManageModal.innerHTML = `
-    <div class="modal-box" style="max-width:460px;">
-      <span class="close-modal" onclick="document.getElementById('grpManageModal').style.display='none'">&times;</span>
-      <h3 id="gmTitle" style="color:var(--brand-red); margin-bottom:0.3rem;">Group Settings</h3>
-      <p id="gmSub" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.8rem;"></p>
-      <div style="background:var(--bg-body); padding:0.65rem; border-radius:10px; border:1px solid var(--border-soft); margin-bottom:0.8rem;">
-        <div style="font-size:0.76rem; font-weight:700; margin-bottom:0.3rem;">Invite Link (Share on WhatsApp/DM):</div>
-        <div style="display:flex; gap:0.4rem;">
-          <input type="text" id="gmInviteInput" readonly style="flex:1; font-size:0.75rem; padding:0.4rem; border-radius:6px; border:1px solid var(--border-soft);">
-          <button type="button" class="copy-btn" id="gmCopyInvite">Copy Link</button>
-        </div>
-      </div>
-      <div id="gmAddWrap" style="margin-bottom:0.8rem;">
-        <div style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Add Member by @username:</div>
-        <div style="display:flex; gap:0.4rem;">
-          <input type="text" id="gmAddUserInp" placeholder="e.g. rahul24x7" style="flex:1; padding:0.45rem; border-radius:8px; border:1px solid var(--border-soft);">
-          <button type="button" class="btn" id="gmAddUserBtn" style="padding:0.45rem 0.85rem;">Add</button>
-        </div>
-      </div>
-      <div style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Members List:</div>
-      <div id="gmMembersList" style="max-height:170px; overflow-y:auto; margin-bottom:0.9rem; border:1px solid var(--border-soft); border-radius:8px; padding:0.4rem;"></div>
-      <div style="display:flex; gap:0.5rem;">
-        <button type="button" class="btn btn-outline" id="gmLeaveBtn" style="flex:1; border-color:#EF4444; color:#EF4444;">Leave Group</button>
-        <button type="button" class="btn" id="gmDeleteBtn" style="display:none; flex:1; background:#DC2626;">Delete Group</button>
-      </div>
-    </div>`;
-  document.body.appendChild(grpManageModal);
-}
-
 async function openGroupManageModal(groupId) {
   await refreshUsersCache();
   const gRef = doc(db, "study_groups", groupId);
   const gSnap = await getDoc(gRef);
   if (!gSnap.exists()) return alert("Group not found!");
   const g = gSnap.data(), me = auth.currentUser;
-  const isAdmin = me && g.adminUid === me.uid;
-  const siteBase = atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw");
-  const inviteUrl = `${siteBase}/?join=${groupId}`;
+  const admins = g.admins || [g.adminUid];
+  const amIAdmin = Boolean(me && (admins.includes(me.uid) || isSiteAdmin(me)));
+  const inviteUrl = `${atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw")}/?join=${groupId}`;
 
+  document.getElementById('gmDpPreview').src = g.dp || (avatarUrl + encodeURIComponent(g.name));
   document.getElementById('gmTitle').innerText = g.name;
   document.getElementById('gmSub').innerText = `${g.topic} • Created by @${g.createdBy}`;
   document.getElementById('gmInviteInput').value = inviteUrl;
   document.getElementById('gmCopyInvite').onclick = (e) => {
     navigator.clipboard.writeText(inviteUrl);
-    e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy Link", 1500);
+    e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500);
   };
 
-  document.getElementById('gmAddWrap').style.display = isAdmin ? 'block' : 'none';
-  document.getElementById('gmDeleteBtn').style.display = isAdmin ? 'inline-block' : 'none';
+  document.getElementById('gmAdminEditBox').style.display = amIAdmin ? 'block' : 'none';
+  document.getElementById('gmAddWrap').style.display = amIAdmin ? 'block' : 'none';
+  document.getElementById('gmDeleteBtn').style.display = amIAdmin ? 'inline-block' : 'none';
+  document.getElementById('gmRenameInp').value = g.name;
+
+  document.getElementById('gmRenameBtn').onclick = async () => {
+    const newName = document.getElementById('gmRenameInp').value.trim();
+    if (!newName) return;
+    await updateDoc(gRef, { name: newName });
+    openGroupManageModal(groupId);
+    loadStudyGroups();
+  };
+
+  document.getElementById('gmChangeDpFile').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    compressImageFile(f, 150, 0.75, async (url) => {
+      await updateDoc(gRef, { dp: url });
+      openGroupManageModal(groupId);
+      loadStudyGroups();
+    });
+  };
 
   document.getElementById('gmAddUserBtn').onclick = async () => {
     const handle = document.getElementById('gmAddUserInp').value.trim().replace(/^@/, '').toLowerCase();
     const found = allUsersCache.find(u => u.username && u.username.toLowerCase() === handle);
-    if (!found) return alert("Username not found! Ask them to sign in once on Read24x7.");
+    if (!found) return alert("Username not found!");
     await updateDoc(gRef, { members: arrayUnion(found.uid) });
     document.getElementById('gmAddUserInp').value = '';
     openGroupManageModal(groupId);
@@ -355,39 +419,44 @@ async function openGroupManageModal(groupId) {
   const memIds = g.members || [];
   document.getElementById('gmMembersList').innerHTML = memIds.map(uid => {
     const u = allUsersCache.find(x => x.uid === uid) || { username: 'Member', displayName: 'Student' };
-    const canKick = isAdmin && uid !== me.uid;
-    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-soft); font-size:0.82rem;">
-      <span><strong>${u.displayName}</strong> (@${u.username}) ${uid === g.adminUid ? '👑' : ''}</span>
-      ${canKick ? `<button type="button" data-kick-uid="${uid}" style="background:none;border:none;color:#EF4444;font-size:0.74rem;cursor:pointer;font-weight:700;">Remove</button>` : ''}
+    const isTargetAdmin = admins.includes(uid) || (u.email && u.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase());
+    const isTargetSiteAdmin = u.email && u.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase();
+    let actions = '';
+    if (amIAdmin && uid !== me.uid && !isTargetSiteAdmin) {
+      actions += isTargetAdmin
+        ? `<button type="button" data-demote-uid="${uid}" style="background:none;border:none;color:#D97706;font-size:0.72rem;cursor:pointer;font-weight:700;">Remove Admin</button> `
+        : `<button type="button" data-promote-uid="${uid}" style="background:none;border:none;color:#059669;font-size:0.72rem;cursor:pointer;font-weight:700;">Make Admin</button> `;
+      actions += `<button type="button" data-kick-uid="${uid}" style="background:none;border:none;color:#EF4444;font-size:0.72rem;cursor:pointer;font-weight:700;">Kick</button>`;
+    }
+    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:0.4rem; border-bottom:1px solid var(--border-soft); font-size:0.8rem; gap:0.4rem;">
+      <span><strong>${u.displayName}</strong> (@${u.username}) ${isTargetAdmin ? '<span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:6px;font-size:0.68rem;font-weight:700;">Admin</span>' : ''}</span>
+      <div>${actions}</div>
     </div>`;
   }).join('');
 
-  document.querySelectorAll('[data-kick-uid]').forEach(btn => {
-    btn.onclick = async () => {
-      await updateDoc(gRef, { members: arrayRemove(btn.dataset.kickUid) });
-      openGroupManageModal(groupId);
-      loadStudyGroups();
-    };
-  });
+  document.querySelectorAll('[data-promote-uid]').forEach(b => b.onclick = async () => { await updateDoc(gRef, { admins: arrayUnion(b.dataset.promoteUid) }); openGroupManageModal(groupId); });
+  document.querySelectorAll('[data-demote-uid]').forEach(b => b.onclick = async () => { await updateDoc(gRef, { admins: arrayRemove(b.dataset.demoteUid) }); openGroupManageModal(groupId); });
+  document.querySelectorAll('[data-kick-uid]').forEach(b => b.onclick = async () => { await updateDoc(gRef, { members: arrayRemove(b.dataset.kickUid), admins: arrayRemove(b.dataset.kickUid) }); openGroupManageModal(groupId); loadStudyGroups(); });
 
   document.getElementById('gmLeaveBtn').onclick = async () => {
     if (!confirm("Leave this group?")) return;
-    await updateDoc(gRef, { members: arrayRemove(me.uid) });
-    grpManageModal.style.display = 'none';
+    await updateDoc(gRef, { members: arrayRemove(me.uid), admins: arrayRemove(me.uid) });
+    document.getElementById('grpManageModal').style.display = 'none';
     document.getElementById('chatModal').style.display = 'none';
     loadStudyGroups();
   };
 
   document.getElementById('gmDeleteBtn').onclick = async () => {
-    if (!confirm("Permanently delete this group for everyone?")) return;
+    if (!confirm("Permanently delete this group?")) return;
     await deleteDoc(gRef);
-    grpManageModal.style.display = 'none';
+    document.getElementById('grpManageModal').style.display = 'none';
     document.getElementById('chatModal').style.display = 'none';
     loadStudyGroups();
   };
 
-  grpManageModal.style.display = 'flex';
+  document.getElementById('grpManageModal').style.display = 'flex';
 }
+
 async function openPublicProfile(handle) {
   await refreshUsersCache();
   const target = allUsersCache.find(u => u.username && u.username.toLowerCase() === handle.toLowerCase());
@@ -415,26 +484,25 @@ async function openPublicProfile(handle) {
     mBtn.onclick = () => {
       document.getElementById('publicUserModal').style.display = 'none';
       const chatId = [me.uid, target.uid].sort().join('_');
-      openChatRoom(collection(db, "chats", chatId, "messages"), `Chat with @${target.username}`, false, null);
+      openChatRoom(collection(db, "chats", chatId, "messages"), `@${target.username}`, false, null, target.photoURL);
     };
   }
   document.getElementById('publicUserModal').style.display = 'flex';
 }
 
-function openChatRoom(msgCol, titleText, isGroup, groupId) {
+function openChatRoom(msgCol, titleText, isGroup, groupId, dpUrl) {
   const me = auth.currentUser;
   if (!me) return alert("Please login first!");
   let replyToText = null;
-  document.getElementById('cancelChatImgBtn').click();
+  document.getElementById('cancelChatFileBtn').click();
 
-  const rightBtnHtml = isGroup
-    ? `<button type="button" id="chatGroupInfoBtn" class="copy-btn" style="font-size:0.72rem;">Members &amp; Invite</button>`
+  const dpImg = `<img src="${dpUrl || (avatarUrl + encodeURIComponent(titleText))}" style="width:32px; height:32px; border-radius:50%; object-fit:cover;">`;
+  const rightBtn = isGroup
+    ? `<button type="button" id="chatGroupInfoBtn" class="copy-btn" style="font-size:0.72rem;">Group Info</button>`
     : `<button type="button" id="clearAllChatBtn" class="copy-btn" style="background:#FEE2E2; color:#DC2626; font-size:0.72rem;">Clear Chat</button>`;
-  document.getElementById('chatHeader').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-right:22px;"><span>${titleText}</span>${rightBtnHtml}</div>`;
+  document.getElementById('chatHeader').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding-right:24px;"><div style="display:flex; align-items:center; gap:8px;">${dpImg}<span>${titleText}</span></div>${rightBtn}</div>`;
 
-  if (isGroup && groupId) {
-    document.getElementById('chatGroupInfoBtn').onclick = () => openGroupManageModal(groupId);
-  }
+  if (isGroup && groupId) document.getElementById('chatGroupInfoBtn').onclick = () => openGroupManageModal(groupId);
 
   const replyBar = document.getElementById('chatReplyBar'), chatInputEl = document.getElementById('chatInput');
   replyBar.style.display = 'none';
@@ -452,7 +520,7 @@ function openChatRoom(msgCol, titleText, isGroup, groupId) {
 
   chatUnsub = onSnapshot(query(msgCol, orderBy("createdAt", "asc")), (snap) => {
     const box = document.getElementById('chatMessages');
-    box.innerHTML = snap.empty ? '<p style="font-size:0.8rem; color:var(--text-muted); text-align:center;">No messages yet. Share notes, photos, or doubts!</p>' : '';
+    box.innerHTML = snap.empty ? '<p style="font-size:0.8rem; color:var(--text-muted); text-align:center;">No messages yet. Share Photos, PDFs, or Notes!</p>' : '';
     snap.forEach(d => {
       const m = d.data(), isMine = m.sender === me.uid;
       const wrap = document.createElement('div');
@@ -462,17 +530,18 @@ function openChatRoom(msgCol, titleText, isGroup, groupId) {
 
       const senderTag = (isGroup && !isMine) ? `<div style="font-size:0.7rem; font-weight:700; color:#1D3B8B; margin-bottom:2px;">@${m.senderName || 'Student'}</div>` : '';
       const replyTag = m.replyTo ? `<div style="font-size:0.72rem; opacity:0.85; background:rgba(0,0,0,0.12); padding:3px 6px; border-radius:6px; margin-bottom:4px; border-left:2px solid #FACC15;">&#8617; ${m.replyTo}</div>` : '';
-      const imgTag = m.image ? `<img src="${m.image}" data-view-img="${m.image}" style="max-width:100%; max-height:170px; border-radius:8px; display:block; margin-bottom:4px; cursor:pointer;">` : '';
+      const imgTag = m.image ? `<img src="${m.image}" data-view-img="${m.image}" style="max-width:100%; max-height:175px; border-radius:8px; display:block; margin-bottom:4px; cursor:pointer;">` : '';
+      const pdfTag = m.pdf ? `<div style="background:rgba(0,0,0,0.12); padding:0.45rem 0.6rem; border-radius:8px; margin-bottom:4px; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span style="font-size:0.78rem; font-weight:700;">PDF: ${m.pdfName || 'Study-Note.pdf'}</span><a href="${m.pdf}" download="${m.pdfName || 'read24x7-note.pdf'}" style="background:#FACC15; color:#132A6B; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800; text-decoration:none;">Download</a></div>` : '';
       const txtTag = m.text ? `<div>${m.text}</div>` : '';
-      const saveBtn = m.image ? `<button type="button" data-view-img="${m.image}" style="background:none;border:none;color:inherit;cursor:pointer;text-decoration:underline;">View/Save</button>` : '';
-      const delBtnHtml = isMine ? `<button type="button" class="msg-del-btn" style="background:none;border:none;color:#FDE047;cursor:pointer;text-decoration:underline;">Del</button>` : '';
+      const saveImgBtn = m.image ? `<button type="button" data-view-img="${m.image}" style="background:none;border:none;color:inherit;cursor:pointer;text-decoration:underline;">View/Save</button>` : '';
+      const delBtnHtml = (isMine || isSiteAdmin(me)) ? `<button type="button" class="msg-del-btn" style="background:none;border:none;color:#FDE047;cursor:pointer;text-decoration:underline;">Del</button>` : '';
 
-      bubble.innerHTML = `${senderTag}${replyTag}${imgTag}${txtTag}<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; font-size:0.68rem; opacity:0.85;">${saveBtn}<button type="button" class="msg-reply-btn" style="background:none;border:none;color:inherit;cursor:pointer;text-decoration:underline;">Reply</button>${delBtnHtml}</div>`;
+      bubble.innerHTML = `${senderTag}${replyTag}${imgTag}${pdfTag}${txtTag}<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px; font-size:0.68rem; opacity:0.85;">${saveImgBtn}<button type="button" class="msg-reply-btn" style="background:none;border:none;color:inherit;cursor:pointer;text-decoration:underline;">Reply</button>${delBtnHtml}</div>`;
 
       let startX = 0;
       wrap.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
-      wrap.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientX - startX > 45) setReply(m.text || '[Photo]'); });
-      bubble.querySelector('.msg-reply-btn').onclick = () => setReply(m.text || '[Photo]');
+      wrap.addEventListener('touchend', (e) => { if (e.changedTouches[0].clientX - startX > 45) setReply(m.text || m.pdfName || '[File]'); });
+      bubble.querySelector('.msg-reply-btn').onclick = () => setReply(m.text || m.pdfName || '[File]');
       const delBtn = bubble.querySelector('.msg-del-btn');
       if (delBtn) delBtn.onclick = () => deleteDoc(doc(msgCol, d.id));
 
@@ -487,20 +556,22 @@ function openChatRoom(msgCol, titleText, isGroup, groupId) {
 
   document.getElementById('sendChatBtn').onclick = async () => {
     const txt = chatInputEl.value.trim();
-    if (!txt && !pendingChatImg) return;
+    if (!txt && !pendingFile) return;
     const myProf = allUsersCache.find(u => u.uid === me.uid);
     const payload = { sender: me.uid, senderName: myProf?.username || me.email.split('@')[0], text: txt, createdAt: Date.now() };
-    if (pendingChatImg) { payload.image = pendingChatImg; document.getElementById('cancelChatImgBtn').click(); }
+    if (pendingFile) {
+      if (pendingFile.kind === 'image') payload.image = pendingFile.dataUrl;
+      if (pendingFile.kind === 'pdf') { payload.pdf = pendingFile.dataUrl; payload.pdfName = pendingFile.name; }
+      document.getElementById('cancelChatFileBtn').click();
+    }
     if (replyToText) { payload.replyTo = replyToText; replyToText = null; replyBar.style.display = 'none'; }
     chatInputEl.value = '';
     await addDoc(msgCol, payload);
   };
 }
 
-// Auto-Join Study Group when someone opens an Invite Link (?join=GROUP_ID)
 const joinParam = new URLSearchParams(window.location.search).get('join');
 if (joinParam) {
-  const { onAuthStateChanged } = await import(base + "firebase-auth.js");
   onAuthStateChanged(auth, async (user) => {
     if (!user) return alert("Please Sign In with Google to join the invited Study Group!");
     const gRef = doc(db, "study_groups", joinParam);
@@ -508,7 +579,7 @@ if (joinParam) {
     if (gSnap.exists()) {
       await updateDoc(gRef, { members: arrayUnion(user.uid) });
       window.history.replaceState({}, document.title, window.location.pathname);
-      openChatRoom(collection(db, "study_groups", joinParam, "messages"), `Group: ${gSnap.data().name}`, true, joinParam);
+      openChatRoom(collection(db, "study_groups", joinParam, "messages"), gSnap.data().name, true, joinParam, gSnap.data().dp);
     }
   });
 }

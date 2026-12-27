@@ -44,6 +44,7 @@ subjBar.className = 'filters';
 subjBar.innerHTML = ['All', 'History', 'Indian Polity', 'Geography', 'Economics', 'Static GK', 'General Science', 'Daily Current Affairs']
   .map((s, i) => `<button class="filter-btn book-cat-btn ${i===0?'active':''}" data-bcat="${s==='All'?'all':s}">${s}</button>`).join('');
 booksHeader.appendChild(subjBar);
+
 document.getElementById('modalsRoot').innerHTML = `
   <div class="modal-overlay" id="authModal">
     <div class="modal-box" style="text-align:center;">
@@ -135,6 +136,7 @@ document.getElementById('googleLoginBtn').onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); document.getElementById('authModal').style.display = 'none'; }
   catch (err) { document.getElementById('authMsg').innerText = err.message; }
 };
+
 document.getElementById('openProfileBtn').onclick = () => {
   if (!auth.currentUser || !currentUserProfile) return;
   document.getElementById('profName').value = currentUserProfile.displayName || '';
@@ -154,7 +156,7 @@ document.getElementById('saveProfileBtn').onclick = async () => {
     const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", newUname)));
     if (!qSnap.empty) return alert("This username is already taken!");
   }
-  currentUserProfile = { ...currentUserProfile, displayName: newName, username: newUname, examTarget: newGoal };
+  currentUserProfile = { ...currentUserProfile, email: user.email, displayName: newName, username: newUname, examTarget: newGoal };
   await setDoc(doc(db, "users", user.uid), currentUserProfile, { merge: true });
   document.getElementById('openProfileBtn').innerText = `@${newUname}`;
   document.getElementById('profileModal').style.display = 'none';
@@ -177,7 +179,6 @@ const defaultBooks = [{ id: 'demo1', title: "Meditations", author: "Marcus Aurel
 
 let allQuotes = [...defaultQuotes], allBooks = [...defaultBooks], activeCategory = 'all', activeBookCat = 'all', currentSpotQuote = null, activeQuizData = [];
 
-// No-repeat shuffle helper (stores seen quote IDs in localStorage)
 function getNextUniqueQuote() {
   if (!allQuotes.length) return null;
   let seen = JSON.parse(localStorage.getItem('r24_seen_quotes') || '[]');
@@ -207,25 +208,24 @@ document.getElementById('copySpotBtn').onclick = (e) => {
   navigator.clipboard.writeText(`"${currentSpotQuote.text}" — ${currentSpotQuote.author}`);
   e.target.innerText = "Copied!";
   setTimeout(() => e.target.innerText = "Copy", 1500);
-}; {
-  if (!allQuotes.length) return;
-  currentSpotQuote = allQuotes[Math.floor(Math.random() * allQuotes.length)];
-  document.getElementById('spotText').innerText = `"${currentSpotQuote.text}"`;
-  document.getElementById('spotAuthor').innerText = `— ${currentSpotQuote.author} (${currentSpotQuote.category})`;
-}
-showRandomSpotlight(); setInterval(showRandomSpotlight, 300000);
-document.getElementById('nextSpotBtn').onclick = showRandomSpotlight;
-document.getElementById('copySpotBtn').onclick = (e) => { if (!currentSpotQuote) return; navigator.clipboard.writeText(`"${currentSpotQuote.text}" — ${currentSpotQuote.author}`); e.target.innerText = "Copied!"; setTimeout(() => e.target.innerText = "Copy", 1500); };
+};
 
 async function loadFromDatabase() {
   try {
     const snap = await getDocs(collection(db, "submissions"));
     const dbQuotes = [], dbBooks = [], pending = [];
-    snap.forEach(d => { const item = { id: d.id, ...d.data() }; if (item.status === "approved") (item.type === "quote" ? dbQuotes : dbBooks).push(item); else if (item.status === "pending") pending.push(item); });
+    snap.forEach(d => {
+      const item = { id: d.id, ...d.data() };
+      if (item.status === "approved") (item.type === "quote" ? dbQuotes : dbBooks).push(item);
+      else if (item.status === "pending") pending.push(item);
+    });
     dbBooks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    allQuotes = dbQuotes.length ? dbQuotes : [...defaultQuotes]; allBooks = dbBooks.length ? dbBooks : [...defaultBooks];
+    allQuotes = [...dbQuotes, ...defaultQuotes];
+    allBooks = dbBooks.length ? dbBooks : [...defaultBooks];
     showRandomSpotlight();
-    document.getElementById('pendingList').innerHTML = pending.length ? pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type==='quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('') : "No pending submissions right now.";
+    document.getElementById('pendingList').innerHTML = pending.length
+      ? pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type==='quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('')
+      : "No pending submissions right now.";
   } catch (err) { console.error(err); }
   renderAll();
 }
@@ -237,12 +237,15 @@ function renderAll() {
   document.getElementById('quotesContainer').innerHTML = allQuotes
     .filter(x => (activeCategory === 'all' || x.category === activeCategory) && (x.text.toLowerCase().includes(q) || x.author.toLowerCase().includes(q)))
     .map(x => `<div class="quote-card"><div class="quote-text">"${x.text}"</div><div class="quote-footer"><span>— ${x.author}</span><div style="display:flex;gap:0.4rem;"><button class="copy-btn" data-copy="${encodeURIComponent(x.text + ' — ' + x.author)}">Copy</button>${(adminFlag && !x.isDemo) ? `<button class="copy-btn" data-edit-q="${x.id}">Edit</button><button class="copy-btn" style="color:#EF4444;" data-delete="${x.id}">Del</button>` : ''}</div></div></div>`).join('');
+
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
-  document.getElementById('booksContainer').innerHTML = filteredBooks.length ? filteredBooks.map(b => `
-    <div class="book-card">
-      <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description||''}</div></div>
-      <div><a href="${b.pdfLink}" target="_blank" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
-    </div>`).join('') : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
+  document.getElementById('booksContainer').innerHTML = filteredBooks.length
+    ? filteredBooks.map(b => `
+      <div class="book-card">
+        <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description||''}</div></div>
+        <div><a href="${b.pdfLink}" target="_blank" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
+      </div>`).join('')
+    : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
 }
 
 window.selectSubject = (subj) => { activeBookCat = subj; document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.bcat.toLowerCase() === subj.toLowerCase())); renderAll(); document.getElementById('books-section').scrollIntoView({ behavior: 'smooth' }); };
@@ -304,3 +307,4 @@ document.getElementById('submitBtn').onclick = async () => {
 };
 
 renderAll();
+```[cite: 6, 13]

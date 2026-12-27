@@ -14,6 +14,24 @@ const firebaseConfig = {
   appId: "1:170528800859:web:600453eb544e186de7bf7e"
 };
 
+const ALLOWED_PDF_HOSTS = [
+  "drive.google.com",
+  "docs.google.com",
+  "archive.org",
+  "gutenberg.org",
+  "www.gutenberg.org"
+];
+
+function isAllowedPdfUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return false;
+    return ALLOWED_PDF_HOSTS.some(h => u.hostname === h || u.hostname.endsWith("." + h));
+  } catch {
+    return false;
+  }
+}
+
 document.getElementById('navControls').innerHTML = `
   <button class="btn" id="openUploadBtn" style="display:none;">+ Add Quote / Book</button>
   <button class="btn btn-outline" id="openProfileBtn" style="display:none;">My Profile</button>
@@ -108,15 +126,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUserProfile = null;
-
-function isSafeHttpsUrl(rawUrl) {
-  try {
-    const u = new URL(rawUrl);
-    return u.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
 async function ensureUserProfile(user) {
   const ref = doc(db, "users", user.uid);
@@ -277,7 +286,7 @@ function renderAll() {
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => {
-      const safePdf = isSafeHttpsUrl(b.pdfLink) ? b.pdfLink : "#";
+      const safePdf = isAllowedPdfUrl(b.pdfLink) ? b.pdfLink : "#";
       return `
       <div class="book-card">
         <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description || ''}</div></div>
@@ -397,8 +406,8 @@ document.getElementById('submitBtn').onclick = async () => {
     payload.category = document.getElementById('bCategory').value.trim() || "General";
     payload.description = document.getElementById('bDesc').value.trim();
     payload.pdfLink = document.getElementById('bLink').value.trim();
-    if (!payload.title || !isSafeHttpsUrl(payload.pdfLink)) {
-      return alert("Valid HTTPS PDF Link zaroori hai!");
+    if (!payload.title || !isAllowedPdfUrl(payload.pdfLink)) {
+      return alert("Sirf allowed HTTPS PDF links (Google Drive, Docs, Archive.org, Gutenberg) allow hain!");
     }
   }
   if (editId && isAdminUser()) {

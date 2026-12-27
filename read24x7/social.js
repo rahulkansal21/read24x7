@@ -41,6 +41,41 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+const READ_STORAGE_KEY = 'r24_dm_last_read_v1';
+const unreadListeners = new Set();
+
+function loadReadMap(uid) {
+  if (!uid) return {};
+  try {
+    const all = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || '{}');
+    return all[uid] || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveReadMap(uid, map) {
+  if (!uid) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || '{}');
+    all[uid] = map;
+    localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function notifyUnreadListeners() {
+  const state = window.R24Social;
+  const total = Object.values(state.unreadBySender || {}).reduce((a, b) => a + b, 0);
+  const badge = document.getElementById('r24UnreadBadge');
+  if (badge) {
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.style.display = total > 0 ? 'inline-flex' : 'none';
+  }
+  unreadListeners.forEach(fn => {
+    try { fn({ total, bySender: state.unreadBySender, lastMsgBySender: state.lastMsgBySender }); } catch {}
+  });
+}
+
 window.R24Social = {
   auth,
   db,
@@ -49,6 +84,9 @@ window.R24Social = {
   SITE_ADMIN_EMAIL,
   users: [],
   groups: [],
+  unreadBySender: {},
+  lastMsgBySender: {},
+  seenMsgIds: new Set(),
   chatUnsub: null,
   submissionsUnsub: null,
   pendingFile: null
@@ -56,6 +94,27 @@ window.R24Social = {
 
 window.R24Social.isSiteAdmin = (u) =>
   Boolean(u && u.email && u.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase());
+
+window.R24Social.onUnreadChange = (fn) => {
+  unreadListeners.add(fn);
+  notifyUnreadListeners();
+  return () => unreadListeners.delete(fn);
+};
+
+window.R24Social.getUnreadForUser = (senderUid) =>
+  Number(window.R24Social.unreadBySender?.[senderUid] || 0);
+
+window.R24Social.markThreadRead = (senderUid) => {
+  const me = auth.currentUser;
+  if (!me || !senderUid) return;
+  const map = loadReadMap(me.uid);
+  const latestTs = Number(window.R24Social.lastMsgBySender?.[senderUid]?.createdAt || Date.now());
+  map[senderUid] = Math.max(Number(map[senderUid] || 0), latestTs);
+  saveReadMap(me.uid, map);
+  window.R24Social.unreadBySender[senderUid] = 0;
+  notifyUnreadListeners();
+  renderInboxTracker();
+};
 
 window.R24Social.compressImg = (file, maxW, q, cb) => {
   const r = new FileReader();
@@ -83,18 +142,20 @@ window.R24Social.sync = async () => {
     ]);
     window.R24Social.users = us.docs.map(d => ({ uid: d.id, ...d.data() }));
     window.R24Social.groups = gs.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderInboxTracker();
   } catch (err) {
     console.warn("Social sync skipped/blocked:", err.code || err);
   }
 };
 
+// Navbar button + unread badge
 const nav = document.getElementById('mainNav');
 if (nav && document.getElementById('navControls') && !document.getElementById('openIgMessengerBtn')) {
   const btn = document.createElement('button');
   btn.className = 'btn';
   btn.id = 'openIgMessengerBtn';
-  btn.style.cssText = 'background:linear-gradient(135deg,#E1306C,#C13584); padding:0.42rem 0.85rem; font-size:0.8rem;';
-  btn.innerText = 'Messages & Groups';
+  btn.style.cssText = 'position:relative; background:linear-gradient(135deg,#E1306C,#C13584); padding:0.42rem 0.85rem; font-size:0.8rem; display:inline-flex; align-items:center; gap:6px;';
+  btn.innerHTML = `Messages &amp; Groups <span id="r24UnreadBadge" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#FACC15; color:#111827; font-size:0.7rem; font-weight:800; align-items:center; justify-content:center;">0</span>`;
   nav.insertBefore(btn, document.getElementById('navControls'));
 }
 
@@ -145,6 +206,7 @@ if (!mountProfileExtraFields()) {
   setTimeout(() => mo.disconnect(), 10000);
 }
 
+// Modals: Public Profile, Image Viewer, Admin/User Message Tracker
 const popDiv = document.createElement('div');
 popDiv.innerHTML = `
   <div class="modal-overlay" id="pubUserModal" style="z-index:285;"><div class="modal-box" style="text-align:center;">
@@ -159,8 +221,166 @@ popDiv.innerHTML = `
     <span class="close-modal" data-close-social="imgViewModal">&times;</span>
     <img id="fullImgEl" src="" style="max-width:100%;max-height:65vh;border-radius:10px;margin-bottom:0.7rem;">
     <div><a id="dlImgEl" href="" download="read24x7.jpg" class="btn" style="text-decoration:none;">Download Image</a></div>
+  </div></div>
+
+  <div class="modal-overlay" id="r24InboxModal" style="z-index:290;"><div class="modal-box" style="max-width:560px;">
+    <span class="close-modal" data-close-social="r24InboxModal">&times;</span>
+    <h3 style="color:var(--brand-red);margin-bottom:0.25rem;">Message Status (Unread vs No Msg)</h3>
+    <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem;">Naye messages wale users upar dikhenge. Click karke DM open karein.</p>
+    <div id="r24InboxList" style="max-height:380px;overflow-y:auto;">Loading...</div>
   </div></div>`;
 document.body.appendChild(popDiv);
+
+function formatMsgTime(ts) {
+  if (!ts) return '';
+  try {
+    return new Date(Number(ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function renderInboxTracker() {
+  const listEl = document.getElementById('r24InboxList');
+  if (!listEl || !auth.currentUser) return;
+  const me = auth.currentUser;
+  const users = (window.R24Social.users || []).filter(u => u.uid !== me.uid);
+  const unreadMap = window.R24Social.unreadBySender || {};
+  const lastMap = window.R24Social.lastMsgBySender || {};
+
+  const rows = users.map(u => {
+    const unread = Number(unreadMap[u.uid] || 0);
+    const last = lastMap[u.uid] || null;
+    return { u, unread, last, ts: Number(last?.createdAt || 0) };
+  }).sort((a, b) => (b.unread - a.unread) || (b.ts - a.ts));
+
+  if (!rows.length) {
+    listEl.innerHTML = '<p style="text-align:center;color:var(--text-muted);">No other users found.</p>';
+    return;
+  }
+
+  listEl.innerHTML = rows.map(({ u, unread, last }) => {
+    const handle = esc(u.username || u.uid);
+    const name = esc(u.displayName || u.username || 'User');
+    const avatar = safeSrc(u.photoURL) || (avatarUrl + encodeURIComponent(u.username || 'U'));
+    const statusBadge = unread > 0
+      ? `<span style="background:#FEE2E2;color:#991B1B;font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;">${unread} New</span>`
+      : `<span style="background:#F3F4F6;color:#4B5563;font-size:0.72rem;font-weight:600;padding:2px 8px;border-radius:999px;">No new msg</span>`;
+    const preview = last
+      ? `${esc(String(last.text || '').slice(0, 52))} · ${esc(formatMsgTime(last.createdAt))}`
+      : 'Abhi tak koi message nahi aaya';
+
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;padding:0.65rem;border-bottom:1px solid var(--border-soft);${unread > 0 ? 'background:rgba(225,48,108,0.05);border-radius:10px;' : ''}">
+        <div style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+          <img src="${avatar}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:0.86rem;">${name} <span style="color:var(--text-muted);font-weight:500;">@${handle}</span></div>
+            <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${preview}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-shrink:0;">
+          ${statusBadge}
+          <button type="button" class="btn" style="padding:0.3rem 0.65rem;font-size:0.75rem;" data-open-dm-uid="${esc(u.uid)}">Open DM</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window.R24Social.openInboxTracker = async () => {
+  if (!auth.currentUser) return alert("Please login first!");
+  await window.R24Social.sync();
+  renderInboxTracker();
+  const m = document.getElementById('r24InboxModal');
+  if (m) m.style.display = 'flex';
+};
+
+function showToastAlert(title, bodyText) {
+  let toast = document.getElementById('r24MsgToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'r24MsgToast';
+    toast.style.cssText = 'position:fixed;bottom:76px;right:20px;z-index:400;max-width:300px;background:#111827;color:#fff;border-left:4px solid #E1306C;padding:0.7rem 0.9rem;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,0.28);font-size:0.8rem;cursor:pointer;';
+    toast.addEventListener('click', () => {
+      toast.style.display = 'none';
+      window.R24Social.openInboxTracker();
+    });
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<div style="font-weight:700;color:#F9A8D4;margin-bottom:2px;">${esc(title)}</div><div>${esc(bodyText)}</div>`;
+  toast.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.display = 'none'; }, 4500);
+}
+
+function startChatsListener(user) {
+  if (window.R24Social.chatUnsub) {
+    window.R24Social.chatUnsub();
+    window.R24Social.chatUnsub = null;
+  }
+  window.R24Social.unreadBySender = {};
+  window.R24Social.lastMsgBySender = {};
+  window.R24Social.seenMsgIds = new Set();
+  notifyUnreadListeners();
+
+  if (!user) return;
+
+  const readMap = loadReadMap(user.uid);
+  const q = query(collection(db, "chats"), where("participants", "array-contains", user.uid));
+
+  let initialSnapshot = true;
+  window.R24Social.chatUnsub = onSnapshot(
+    q,
+    (snap) => {
+      const nextUnread = {};
+      const nextLast = {};
+
+      snap.docChanges().forEach(ch => {
+        if (ch.type !== 'added' && ch.type !== 'modified') return;
+        const d = ch.doc.data() || {};
+        const senderId = d.senderId || d.fromUid || '';
+        const ts = Number(d.createdAt || 0);
+        if (!senderId || senderId === user.uid) return;
+
+        const isNewDoc = !window.R24Social.seenMsgIds.has(ch.doc.id);
+        window.R24Social.seenMsgIds.add(ch.doc.id);
+
+        if (!initialSnapshot && isNewDoc && ts > Number(readMap[senderId] || 0)) {
+          const senderObj = (window.R24Social.users || []).find(u => u.uid === senderId);
+          const senderLabel = senderObj?.displayName || senderObj?.username || 'New User';
+          showToastAlert(`New DM from ${senderLabel}`, String(d.text || 'Sent an attachment'));
+          if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(`Read24x7: ${senderLabel}`, { body: String(d.text || 'New message') });
+          }
+        }
+      });
+
+      snap.forEach(docSnap => {
+        const d = docSnap.data() || {};
+        const senderId = d.senderId || d.fromUid || '';
+        const ts = Number(d.createdAt || 0);
+        if (!senderId || senderId === user.uid) return;
+
+        const prevLast = nextLast[senderId];
+        if (!prevLast || ts >= Number(prevLast.createdAt || 0)) {
+          nextLast[senderId] = { text: d.text || '', createdAt: ts };
+        }
+        if (ts > Number(readMap[senderId] || 0)) {
+          nextUnread[senderId] = (nextUnread[senderId] || 0) + 1;
+        }
+      });
+
+      initialSnapshot = false;
+      window.R24Social.lastMsgBySender = nextLast;
+      window.R24Social.unreadBySender = nextUnread;
+      notifyUnreadListeners();
+      renderInboxTracker();
+    },
+    (err) => {
+      console.warn("Chats snapshot skipped/blocked:", err.code || err);
+    }
+  );
+}
 
 window.openPubUser = async (h) => {
   if (!auth.currentUser) return alert("Please login first!");
@@ -213,6 +433,7 @@ window.openPubUser = async (h) => {
         }
       };
       mb.onclick = () => {
+        window.R24Social.markThreadRead(t.uid);
         const pubModal = document.getElementById('pubUserModal');
         if (pubModal) pubModal.style.display = 'none';
         if (window.openIgDirectToUser) window.openIgDirectToUser(t);
@@ -229,6 +450,19 @@ document.addEventListener('click', async (e) => {
   if (closeId) {
     const el = document.getElementById(closeId);
     if (el) el.style.display = 'none';
+  }
+
+  const dmUid = target?.dataset?.openDmUid;
+  if (dmUid) {
+    const userObj = (window.R24Social.users || []).find(u => u.uid === dmUid);
+    window.R24Social.markThreadRead(dmUid);
+    const inboxModal = document.getElementById('r24InboxModal');
+    if (inboxModal) inboxModal.style.display = 'none';
+    if (userObj && window.openIgDirectToUser) {
+      window.openIgDirectToUser(userObj);
+    } else if (userObj?.username && window.openPubUser) {
+      window.openPubUser(userObj.username);
+    }
   }
 
   if (target?.id === 'openProfileBtn' && auth.currentUser) {
@@ -329,15 +563,15 @@ function startSubmissionsListener(user) {
 
 onAuthStateChanged(auth, (user) => {
   startSubmissionsListener(user);
+  startChatsListener(user);
   if (user) {
     window.R24Social.sync();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
   } else {
     window.R24Social.users = [];
     window.R24Social.groups = [];
-    if (window.R24Social.chatUnsub) {
-      window.R24Social.chatUnsub();
-      window.R24Social.chatUnsub = null;
-    }
   }
 });
 

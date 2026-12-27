@@ -161,11 +161,53 @@ document.getElementById('saveProfileBtn').onclick = async () => {
   alert("Profile updated!");
 };
 
-const defaultQuotes = [{ id: 'demo1', text: "Arise, awake, and stop not till the goal is reached.", author: "Swami Vivekananda", category: "Motivation", isDemo: true }];
+const defaultQuotes = [
+  { id: 'demo1', text: "Arise, awake, and stop not till the goal is reached.", author: "Swami Vivekananda", category: "Motivation", isDemo: true },
+  { id: 'demo2', text: "Dream, dream, dream. Dreams transform into thoughts and thoughts result in action.", author: "Dr. A.P.J. Abdul Kalam", category: "Motivation", isDemo: true },
+  { id: 'demo3', text: "Success is the sum of small efforts, repeated day in and day out.", author: "Robert Collier", category: "Motivation", isDemo: true },
+  { id: 'demo4', text: "Education is the most powerful weapon which you can use to change the world.", author: "Nelson Mandela", category: "Wisdom", isDemo: true },
+  { id: 'demo5', text: "A room without books is like a body without a soul.", author: "Marcus Tullius Cicero", category: "Books", isDemo: true },
+  { id: 'demo6', text: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln", category: "Wisdom", isDemo: true },
+  { id: 'demo7', text: "The secret of getting ahead is getting started.", author: "Mark Twain", category: "Motivation", isDemo: true },
+  { id: 'demo8', text: "Today a reader, tomorrow a leader.", author: "Margaret Fuller", category: "Books", isDemo: true },
+  { id: 'demo9', text: "Difficult roads often lead to beautiful destinations.", author: "Unknown", category: "Motivation", isDemo: true },
+  { id: 'demo10', text: "Knowledge speaks, but wisdom listens.", author: "Jimi Hendrix", category: "Wisdom", isDemo: true }
+];
 const defaultBooks = [{ id: 'demo1', title: "Meditations", author: "Marcus Aurelius", category: "Philosophy", description: "Stoic philosophy.", pdfLink: atob("aHR0cHM6Ly93d3cuZ3V0ZW5iZXJnLm9yZy9lYm9va3MvMjY4MA=="), isDemo: true }];
+
 let allQuotes = [...defaultQuotes], allBooks = [...defaultBooks], activeCategory = 'all', activeBookCat = 'all', currentSpotQuote = null, activeQuizData = [];
 
+// No-repeat shuffle helper (stores seen quote IDs in localStorage)
+function getNextUniqueQuote() {
+  if (!allQuotes.length) return null;
+  let seen = JSON.parse(localStorage.getItem('r24_seen_quotes') || '[]');
+  let unseen = allQuotes.filter(q => !seen.includes(q.id));
+  if (!unseen.length) {
+    seen = [];
+    unseen = [...allQuotes];
+  }
+  const picked = unseen[Math.floor(Math.random() * unseen.length)];
+  seen.push(picked.id);
+  localStorage.setItem('r24_seen_quotes', JSON.stringify(seen));
+  return picked;
+}
+
 function showRandomSpotlight() {
+  if (!allQuotes.length) return;
+  currentSpotQuote = getNextUniqueQuote();
+  if (!currentSpotQuote) return;
+  document.getElementById('spotText').innerText = `"${currentSpotQuote.text}"`;
+  document.getElementById('spotAuthor').innerText = `— ${currentSpotQuote.author} (${currentSpotQuote.category})`;
+}
+showRandomSpotlight();
+setInterval(showRandomSpotlight, 300000);
+document.getElementById('nextSpotBtn').onclick = showRandomSpotlight;
+document.getElementById('copySpotBtn').onclick = (e) => {
+  if (!currentSpotQuote) return;
+  navigator.clipboard.writeText(`"${currentSpotQuote.text}" — ${currentSpotQuote.author}`);
+  e.target.innerText = "Copied!";
+  setTimeout(() => e.target.innerText = "Copy", 1500);
+}; {
   if (!allQuotes.length) return;
   currentSpotQuote = allQuotes[Math.floor(Math.random() * allQuotes.length)];
   document.getElementById('spotText').innerText = `"${currentSpotQuote.text}"`;

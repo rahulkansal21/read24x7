@@ -406,23 +406,68 @@
     </section>
 
     <section id="about-section" class="info-section tab-pane" data-pane="all info">
-      <h2>About Read24x7 &amp; How to Use</h2>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.3rem;">Read24x7 is a free digital study and reading platform designed for students, competitive exam aspirants, and book lovers. Follow these simple guidelines to get the best experience:</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.6rem;">
+        <h2>About Read24x7 &amp; How to Use</h2>
+        <span style="background:rgba(217,43,43,0.1); color:var(--brand-red); font-size:0.74rem; font-weight:700; padding:0.25rem 0.75rem; border-radius:20px;">100% Free Student Platform</span>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;">
+        <strong>Read24x7</strong> is a free, community-driven study hub built specifically for <strong>SSC CGL, CHSL, Railway, and State Exam</strong> aspirants. Get daily revision notes, instant quizzes, and study together with fellow students—all in one place.
+      </p>
+
       <div class="info-grid">
-        <div class="info-tile"><h4>1. Daily Series PDFs</h4><p>New bilingual (English + Hinglish) revision sheets are updated daily across History, Polity, Geography, Science, Static GK &amp; Current Affairs.</p></div>
-        <div class="info-tile"><h4>2. Practice Quizzes</h4><p>Test your preparation immediately after reading by clicking "Take Practice Quiz" on any study card to check your instant score.</p></div>
-        <div class="info-tile"><h4>3. Community Contributions</h4><p>Create a free account to share motivational quotes or your self-made study PDF links. All uploads are verified before publishing.</p></div>
-        <div class="info-tile"><h4>4. Fair Use &amp; Copyright</h4><p>Only upload original notes, public domain books, or open-access materials. Copyrighted commercial books are strictly prohibited.</p></div>
+        <div class="info-tile">
+          <h4>1. Daily Bilingual PDFs</h4>
+          <p>Download crisp English + Hinglish short revision notes updated daily across History, Indian Polity, Geography, Static GK, General Science &amp; Current Affairs.</p>
+        </div>
+        <div class="info-tile">
+          <h4>2. Instant Practice Quizzes</h4>
+          <p>Click <em>"Take Practice Quiz"</em> on any study card right after reading to test your memory and check your score immediately.</p>
+        </div>
+        <div class="info-tile">
+          <h4>3. Study Groups &amp; Direct Chat</h4>
+          <p>Sign in with Google and open <strong>Messages &amp; Groups</strong> to chat 1-on-1, create study groups, share handwritten notes (photos/PDFs under 700 KB), and invite friends.</p>
+        </div>
+        <div class="info-tile">
+          <h4>4. Share Notes &amp; Quotes</h4>
+          <p>Contribute your own motivational quotes or public Google Drive PDF links. Every submission is verified by our team before going live.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:1.1rem; padding:0.9rem 1rem; border-radius:12px; background:rgba(29,59,139,0.06); border:1px solid var(--border-soft); font-size:0.8rem; color:var(--text-muted);">
+        <strong style="color:var(--brand-blue);">Fair Use &amp; Copyright:</strong> Please share only self-made notes, open-access study material, or public domain books. Commercial copyrighted textbooks are not allowed.
       </div>
     </section>
 
     <section id="support-section" class="info-section tab-pane" data-pane="all info">
       <h2>Help &amp; Customer Support</h2>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.3rem;">Facing any issue with PDF downloads, account login, or quiz loading? Reach out to our support team anytime.</p>
-      <div style="display:flex; gap:0.8rem; flex-wrap:wrap; align-items:center; margin-top:1rem;">
-        <a href="mailto:rahulkansal4956@gmail.com" class="btn" style="text-decoration:none;">Email Support</a>
-        <button class="btn btn-outline" onclick="openPolicy('guidelines')">Upload Guidelines</button>
-        <span style="font-size:0.8rem; color:var(--text-muted);">Support Hours: Mon–Sat (10 AM – 6 PM IST)</span>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">
+        Kisi PDF download, Google login, study group, ya quiz mein koi problem aa rahi hai? Ya koi naya feature suggest karna chahte ho? Neeche diye options se seedha contact kar sakte ho:
+      </p>
+
+      <div class="info-grid" style="margin-bottom:1.1rem;">
+        <div class="info-tile">
+          <h4>Email Support</h4>
+          <p style="margin-bottom:0.6rem;">Report broken PDF links, account issues, or copyright removal requests.</p>
+          <a href="mailto:rahulkansal4956@gmail.com?subject=Read24x7%20Support" class="btn" style="display:inline-block; text-decoration:none; font-size:0.78rem; padding:0.42rem 0.9rem;">Send Email</a>
+        </div>
+        <div class="info-tile">
+          <h4>Direct Help on Read24x7</h4>
+          <p style="margin-bottom:0.6rem;">Already signed in? Message the admin directly inside the platform chat for quick help.</p>
+          <button type="button" class="btn" style="background:linear-gradient(135deg,#E1306C,#C13584); font-size:0.78rem; padding:0.42rem 0.9rem;" onclick="document.getElementById('openIgMessengerBtn')?.click()">Open Messages</button>
+        </div>
+        <div class="info-tile">
+          <h4>Rules &amp; Policies</h4>
+          <p style="margin-bottom:0.6rem;">Check our upload rules, privacy details, and terms before submitting content.</p>
+          <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="copy-btn" onclick="openPolicy('guidelines')">Upload Rules</button>
+            <button type="button" class="copy-btn" onclick="openPolicy('privacy')">Privacy</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding-top:0.8rem; border-top:1px dashed var(--border-soft); font-size:0.79rem; color:var(--text-muted);">
+        <span><strong>Support Hours:</strong> Mon–Sat (10:00 AM – 6:00 PM IST)</span>
+        <span><strong>Typical Reply Time:</strong> Within 24 hours</span>
       </div>
     </section>
   </main>

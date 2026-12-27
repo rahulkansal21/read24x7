@@ -23,6 +23,10 @@ const ALLOWED_PDF_HOSTS = [
   "www.gutenberg.org"
 ];
 
+const escText = (s = '') => String(s).replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
 function normalizePdfUrl(rawUrl) {
   if (!rawUrl) return "";
   const s = String(rawUrl).trim();
@@ -123,12 +127,28 @@ document.getElementById('modalsRoot').innerHTML = `
   </div>
 
   <div class="modal-overlay" id="quizModal">
-    <div class="modal-box" style="max-width:560px;">
+    <div class="modal-box" style="max-width:600px;">
       <span class="close-modal" data-close="quizModal">&times;</span>
-      <h3 id="quizTitle" style="color:var(--brand-red); margin-bottom:0.8rem;">Practice Quiz</h3>
+      <h3 id="quizTitle" style="color:var(--brand-red); margin-bottom:0.5rem;">Practice Quiz</h3>
+
+      <div id="quizSummary" style="display:none; padding:0.85rem 1rem; border-radius:12px; background:var(--bg-body); border:1px solid var(--border-soft); margin-bottom:0.9rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <strong id="quizScore" style="font-size:1rem; color:#10B981;"></strong>
+          <span id="quizAccuracy" style="font-size:0.8rem; font-weight:700; color:var(--brand-blue);"></span>
+        </div>
+        <div id="quizFilterBar" style="display:flex; gap:0.4rem; margin-top:0.65rem; flex-wrap:wrap;">
+          <button type="button" class="filter-btn active" data-qfilter="all">All</button>
+          <button type="button" class="filter-btn" data-qfilter="wrong">Wrong Only</button>
+          <button type="button" class="filter-btn" data-qfilter="correct">Correct Only</button>
+        </div>
+      </div>
+
       <div id="quizBody"></div>
-      <button class="btn" style="width:100%; margin-top:1rem;" id="checkQuizBtn">Submit &amp; Check Score</button>
-      <p id="quizScore" style="margin-top:0.8rem; font-weight:700; text-align:center; color:#10B981;"></p>
+
+      <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;">
+        <button class="btn" style="flex:1;" id="checkQuizBtn">Submit &amp; Check Score</button>
+        <button class="btn btn-outline" id="retryQuizBtn" style="display:none;">Retry Quiz</button>
+      </div>
     </div>
   </div>
 `;
@@ -219,6 +239,8 @@ const defaultQuotes = [
 const defaultBooks = [{ id: 'demo1', title: "Meditations", author: "Marcus Aurelius", category: "Philosophy", description: "Stoic philosophy.", pdfLink: atob("aHR0cHM6Ly93d3cuZ3V0ZW5iZXJnLm9yZy9lYm9va3MvMjY4MA=="), isDemo: true }];
 
 let allQuotes = [...defaultQuotes], allBooks = [...defaultBooks], activeCategory = 'all', activeBookCat = 'all', currentSpotQuote = null, activeQuizData = [];
+let activeQuizFilter = 'all';
+let lastQuizResults = [];
 
 function getNextUniqueQuote() {
   if (!allQuotes.length) return null;
@@ -307,6 +329,77 @@ function renderAll() {
     : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
 }
 
+function renderQuizQuestions(filter = 'all') {
+  activeQuizFilter = filter;
+  const body = document.getElementById('quizBody');
+  if (!activeQuizData.length) return;
+
+  const isSubmitted = lastQuizResults.length === activeQuizData.length;
+
+  body.innerHTML = activeQuizData
+    .map((item, idx) => {
+      const res = lastQuizResults[idx];
+      if (isSubmitted && filter === 'wrong' && res?.isCorrect) return '';
+      if (isSubmitted && filter === 'correct' && !res?.isCorrect) return '';
+
+      const correctIdx = Number(item.ans);
+      const selectedIdx = res ? res.selected : null;
+      const fallbackOpt = item.options?.[correctIdx] ?? '';
+      const explanation =
+        item.exp ||
+        item.explanation ||
+        item.reason ||
+        `Correct answer is Option ${String.fromCharCode(65 + correctIdx)}: ${fallbackOpt}.`;
+
+      const statusBadge = isSubmitted
+        ? res?.isCorrect
+          ? `<span style="background:#DCFCE7;color:#166534;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;">Correct</span>`
+          : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;">${selectedIdx === null ? 'Unattempted' : 'Wrong'}</span>`
+        : '';
+
+      const optionsHtml = (item.options || []).map((opt, oi) => {
+        let rowStyle = 'display:flex;align-items:center;gap:0.45rem;font-size:0.88rem;margin:0.28rem 0;padding:0.38rem 0.55rem;border-radius:8px;border:1px solid transparent;cursor:pointer;';
+        const checkedAttr = selectedIdx === oi ? 'checked' : '';
+        const disabledAttr = isSubmitted ? 'disabled' : '';
+
+        if (isSubmitted) {
+          if (oi === correctIdx) {
+            rowStyle += 'background:rgba(16,185,129,0.14);border-color:#10B981;font-weight:600;';
+          } else if (oi === selectedIdx && oi !== correctIdx) {
+            rowStyle += 'background:rgba(239,68,68,0.14);border-color:#EF4444;';
+          }
+        }
+
+        const tag = isSubmitted && oi === correctIdx
+          ? ` <span style="margin-left:auto;font-size:0.72rem;font-weight:700;color:#059669;">✓ Correct</span>`
+          : isSubmitted && oi === selectedIdx && oi !== correctIdx
+            ? ` <span style="margin-left:auto;font-size:0.72rem;font-weight:700;color:#DC2626;">✕ Your choice</span>`
+            : '';
+
+        return `<label style="${rowStyle}">
+          <input type="radio" name="q_${idx}" value="${oi}" ${checkedAttr} ${disabledAttr}>
+          <span>${String.fromCharCode(65 + oi)}. ${escText(opt)}</span>${tag}
+        </label>`;
+      }).join('');
+
+      const expHtml = isSubmitted
+        ? `<div style="margin-top:0.55rem;padding:0.6rem 0.75rem;border-radius:10px;background:rgba(29,59,139,0.07);border-left:3px solid var(--brand-blue);font-size:0.81rem;line-height:1.45;">
+            <strong>Explanation:</strong> ${escText(explanation)}
+          </div>`
+        : '';
+
+      return `<div style="margin-bottom:1rem;padding:0.85rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg-body);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.45rem;">
+          <div style="font-weight:600;font-size:0.92rem;">Q${idx + 1}. ${escText(item.q)}</div>
+          ${statusBadge}
+        </div>
+        ${optionsHtml}
+        ${expHtml}
+      </div>`;
+    })
+    .join('') || `<p style="color:var(--text-muted);text-align:center;padding:1rem;">No questions in "${escText(filter)}" filter.</p>`;
+}
+
 window.selectSubject = (subj) => {
   activeBookCat = subj;
   document.querySelectorAll('.book-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.bcat.toLowerCase() === subj.toLowerCase()));
@@ -330,8 +423,8 @@ document.getElementById('uploadType').onchange = (e) => {
 
 document.addEventListener('click', async (e) => {
   if (e.target.dataset.close) document.getElementById(e.target.dataset.close).style.display = 'none';
-  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn')) {
-    document.querySelectorAll('.filter-btn:not(.book-cat-btn)').forEach(b => b.classList.remove('active'));
+  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn') && !e.target.dataset.qfilter) {
+    document.querySelectorAll('.filter-btn:not(.book-cat-btn):not([data-qfilter])').forEach(b => b.classList.remove('active'));
     e.target.classList.add('active');
     activeCategory = e.target.dataset.cat;
     renderAll();
@@ -356,12 +449,29 @@ document.addEventListener('click', async (e) => {
     loadFromDatabase();
   }
   if (e.target.dataset.quiz) {
-    const book = allBooks.find(b => b.id === e.target.dataset.quiz); if (!book || !book.quiz) return;
+    const book = allBooks.find(b => b.id === e.target.dataset.quiz);
+    if (!book || !Array.isArray(book.quiz) || !book.quiz.length) return;
     activeQuizData = book.quiz;
-    document.getElementById('quizTitle').innerText = book.title + " — Quiz";
-    document.getElementById('quizScore').innerText = '';
-    document.getElementById('quizBody').innerHTML = activeQuizData.map((item, idx) => `<div style="margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px dashed var(--border-soft);"><div style="font-weight:600;margin-bottom:0.4rem;">Q${idx + 1}. ${item.q}</div>${item.options.map((opt, oi) => `<label style="display:block;font-size:0.9rem;margin:0.2rem 0;cursor:pointer;"><input type="radio" name="q_${idx}" value="${oi}"> ${opt}</label>`).join('')}</div>`).join('');
+    lastQuizResults = [];
+    activeQuizFilter = 'all';
+
+    document.getElementById('quizTitle').innerText = `${book.title} — Quiz`;
+    document.getElementById('quizSummary').style.display = 'none';
+    document.getElementById('checkQuizBtn').style.display = 'inline-block';
+    document.getElementById('retryQuizBtn').style.display = 'none';
+    document.querySelectorAll('#quizFilterBar .filter-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.qfilter === 'all')
+    );
+
+    renderQuizQuestions('all');
     document.getElementById('quizModal').style.display = 'flex';
+  }
+  if (e.target.dataset?.qfilter) {
+    const qFilter = e.target.dataset.qfilter;
+    document.querySelectorAll('#quizFilterBar .filter-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.qfilter === qFilter)
+    );
+    renderQuizQuestions(qFilter);
   }
   if (e.target.dataset.editQ && isAdminUser()) {
     const item = allQuotes.find(q => q.id === e.target.dataset.editQ); if (!item) return;
@@ -395,11 +505,34 @@ document.addEventListener('click', async (e) => {
 
 document.getElementById('checkQuizBtn').onclick = () => {
   let score = 0;
-  activeQuizData.forEach((item, idx) => {
+  lastQuizResults = activeQuizData.map((item, idx) => {
     const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
-    if (sel && Number(sel.value) === item.ans) score++;
+    const selected = sel ? Number(sel.value) : null;
+    const isCorrect = selected !== null && selected === Number(item.ans);
+    if (isCorrect) score++;
+    return { selected, isCorrect };
   });
-  document.getElementById('quizScore').innerText = `Your Score: ${score} / ${activeQuizData.length}`;
+
+  const total = activeQuizData.length;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+
+  document.getElementById('quizSummary').style.display = 'block';
+  document.getElementById('quizScore').innerText = `Score: ${score} / ${total}`;
+  document.getElementById('quizAccuracy').innerText = `Accuracy: ${pct}%`;
+  document.getElementById('checkQuizBtn').style.display = 'none';
+  document.getElementById('retryQuizBtn').style.display = 'inline-block';
+
+  renderQuizQuestions('all');
+  document.querySelector('#quizModal .modal-box')?.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+document.getElementById('retryQuizBtn').onclick = () => {
+  lastQuizResults = [];
+  activeQuizFilter = 'all';
+  document.getElementById('quizSummary').style.display = 'none';
+  document.getElementById('checkQuizBtn').style.display = 'inline-block';
+  document.getElementById('retryQuizBtn').style.display = 'none';
+  renderQuizQuestions('all');
 };
 
 document.getElementById('submitBtn').onclick = async () => {

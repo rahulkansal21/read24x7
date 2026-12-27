@@ -15,6 +15,7 @@ const firebaseConfig = {
 };
 
 const ALLOWED_PDF_HOSTS = [
+  "read24x7.vercel.app",
   "drive.google.com",
   "docs.google.com",
   "archive.org",
@@ -22,14 +23,24 @@ const ALLOWED_PDF_HOSTS = [
   "www.gutenberg.org"
 ];
 
-function isAllowedPdfUrl(rawUrl) {
-  try {
-    const u = new URL(rawUrl);
-    if (u.protocol !== "https:") return false;
-    return ALLOWED_PDF_HOSTS.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  } catch {
-    return false;
+function normalizePdfUrl(rawUrl) {
+  if (!rawUrl) return "";
+  const s = String(rawUrl).trim();
+  if (s.startsWith("/pdfs/") || s.startsWith("./pdfs/")) {
+    return s.replace(/^\.\//, "/");
   }
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:") return "";
+    const ok = ALLOWED_PDF_HOSTS.some(h => u.hostname === h || u.hostname.endsWith("." + h));
+    return ok ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+function isAllowedPdfUrl(rawUrl) {
+  return Boolean(normalizePdfUrl(rawUrl));
 }
 
 document.getElementById('navControls').innerHTML = `
@@ -286,7 +297,7 @@ function renderAll() {
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => {
-      const safePdf = isAllowedPdfUrl(b.pdfLink) ? b.pdfLink : "#";
+      const safePdf = normalizePdfUrl(b.pdfLink) || "#";
       return `
       <div class="book-card">
         <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description || ''}</div></div>
@@ -405,9 +416,9 @@ document.getElementById('submitBtn').onclick = async () => {
     payload.author = document.getElementById('bAuthor').value.trim() || "Unknown";
     payload.category = document.getElementById('bCategory').value.trim() || "General";
     payload.description = document.getElementById('bDesc').value.trim();
-    payload.pdfLink = document.getElementById('bLink').value.trim();
-    if (!payload.title || !isAllowedPdfUrl(payload.pdfLink)) {
-      return alert("Sirf allowed HTTPS PDF links (Google Drive, Docs, Archive.org, Gutenberg) allow hain!");
+    payload.pdfLink = normalizePdfUrl(document.getElementById('bLink').value.trim());
+    if (!payload.title || !payload.pdfLink) {
+      return alert("Sirf allowed HTTPS PDF links (Read24x7, Google Drive, Docs, Archive.org, Gutenberg) allow hain!");
     }
   }
   if (editId && isAdminUser()) {

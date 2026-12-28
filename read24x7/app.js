@@ -162,23 +162,29 @@ const db = getFirestore(app);
 let currentUserProfile = null;
 
 async function ensureUserProfile(user) {
-  const ref = doc(db, "users", user.uid);
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
-    currentUserProfile = snap.data();
-  } else {
-    const baseUser = (user.email.split('@')[0]).toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
-    currentUserProfile = {
-      email: user.email,
-      displayName: user.displayName || user.email.split('@')[0],
-      username: baseUser,
-      examTarget: "Learner & Reader",
-      photoURL: user.photoURL || "",
-      createdAt: Date.now()
-    };
-    await setDoc(ref, currentUserProfile);
+  try {
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      currentUserProfile = snap.data();
+    } else {
+      const baseUser = (user.email.split('@')[0]).toLowerCase().replace(/[^a-z0-9]/g, '') + Math.floor(100 + Math.random() * 900);
+      currentUserProfile = {
+        email: user.email,
+        displayName: user.displayName || user.email.split('@')[0],
+        username: baseUser,
+        examTarget: "Learner & Reader",
+        photoURL: user.photoURL || "",
+        createdAt: Date.now()
+      };
+      await setDoc(ref, currentUserProfile);
+    }
+    if (currentUserProfile?.username) {
+      document.getElementById('openProfileBtn').innerText = `@${currentUserProfile.username}`;
+    }
+  } catch (err) {
+    console.warn("Profile sync skipped:", err?.code || err);
   }
-  document.getElementById('openProfileBtn').innerText = `@${currentUserProfile.username}`;
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -187,7 +193,10 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById('openUploadBtn').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('openProfileBtn').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('logoutBtn').style.display = loggedIn ? 'inline-block' : 'none';
-  document.getElementById('adminPanel').style.display = (loggedIn && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ? 'block' : 'none';
+  const adminPanel = document.getElementById('adminPanel');
+  if (adminPanel) {
+    adminPanel.style.display = (loggedIn && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ? 'block' : 'none';
+  }
   if (loggedIn) await ensureUserProfile(user);
   loadFromDatabase();
 });
@@ -217,11 +226,11 @@ document.getElementById('saveProfileBtn').onclick = async () => {
   const newUname = document.getElementById('profUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30);
   const newGoal = document.getElementById('profGoal').value.trim().slice(0, 160);
   if (newUname.length < 3) return alert("Username must be at least 3 characters.");
-  if (newUname !== currentUserProfile.username) {
+  if (newUname !== currentUserProfile?.username) {
     const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", newUname)));
     if (!qSnap.empty) return alert("This username is already taken!");
   }
-  currentUserProfile = { ...currentUserProfile, displayName: newName, username: newUname, examTarget: newGoal };
+  currentUserProfile = { ...(currentUserProfile || {}), displayName: newName, username: newUname, examTarget: newGoal };
   await setDoc(doc(db, "users", user.uid), { displayName: newName, username: newUname, examTarget: newGoal }, { merge: true });
   document.getElementById('openProfileBtn').innerText = `@${newUname}`;
   document.getElementById('profileModal').style.display = 'none';
@@ -268,8 +277,19 @@ function showRandomSpotlight() {
   document.getElementById('spotAuthor').innerText = `— ${currentSpotQuote.author} (${currentSpotQuote.category})`;
 }
 showRandomSpotlight();
-setInterval(showRandomSpotlight, 300000);
-document.getElementById('nextSpotBtn').onclick = showRandomSpotlight;
+
+let lastSpotlightAt = Date.now();
+setInterval(() => {
+  if (!document.hidden && Date.now() - lastSpotlightAt >= 300000) {
+    lastSpotlightAt = Date.now();
+    showRandomSpotlight();
+  }
+}, 60000);
+
+document.getElementById('nextSpotBtn').onclick = () => {
+  lastSpotlightAt = Date.now();
+  showRandomSpotlight();
+};
 document.getElementById('copySpotBtn').onclick = (e) => {
   if (!currentSpotQuote) return;
   navigator.clipboard.writeText(`"${currentSpotQuote.text}" — ${currentSpotQuote.author}`);
@@ -307,7 +327,8 @@ async function loadFromDatabase() {
         console.warn("Pending queue error:", pErr);
       }
     }
-    document.getElementById('pendingList').innerHTML = pendingHtml;
+    const pendingEl = document.getElementById('pendingList');
+    if (pendingEl) pendingEl.innerHTML = pendingHtml;
   } catch (err) {
     console.error(err);
   }
@@ -336,6 +357,8 @@ function renderAll() {
       </div>`;
     }).join('')
     : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${escText(activeBookCat)}" yet.</p>`;
+
+  window.r24EnhanceCards?.();
 }
 
 function renderQuizQuestions(filter = 'all') {

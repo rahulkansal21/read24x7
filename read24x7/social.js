@@ -34,8 +34,15 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({
 
 const safeSrc = (url = '') => {
   const s = String(url).trim();
+  if (window.R24Security?.parseSafeHttpUrl) {
+    const parsed = window.R24Security.parseSafeHttpUrl(s);
+    if (parsed) return parsed.toString();
+  }
   return /^(https?:|data:image\/)/i.test(s) ? s : '';
 };
+
+const canWrite = (key, gapMs = 2500) =>
+  window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -179,6 +186,7 @@ window.R24Social.sync = async () => {
     window.R24Social.users = us.docs.map(d => ({ uid: d.id, ...d.data() }));
     window.R24Social.groups = gs.docs.map(d => ({ id: d.id, ...d.data() }));
     startChatsListener(auth.currentUser);
+    window.R24Call?.refreshWatchers?.();
     renderInboxTracker();
   } catch (err) {
     console.warn("Social sync skipped/blocked:", err.code || err);
@@ -334,7 +342,12 @@ function showToastAlert(title, bodyText) {
     });
     document.body.appendChild(toast);
   }
-  toast.innerHTML = `<div style="font-weight:700;color:#F9A8D4;margin-bottom:2px;">${esc(title)}</div><div>${esc(bodyText)}</div>`;
+  const titleEl = document.createElement('div');
+  titleEl.style.cssText = 'font-weight:700;color:#F9A8D4;margin-bottom:2px;';
+  titleEl.textContent = String(title || '');
+  const bodyEl = document.createElement('div');
+  bodyEl.textContent = String(bodyText || '');
+  toast.replaceChildren(titleEl, bodyEl);
   toast.style.display = 'block';
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { toast.style.display = 'none'; }, 4500);
@@ -468,6 +481,7 @@ window.openPubUser = async (h) => {
       mb.style.display = 'inline-block';
       fb.innerText = isF ? 'Unfollow' : 'Follow';
       fb.onclick = async () => {
+        if (!canWrite(`follow:${me.uid}:${t.uid}`, 2000)) return;
         try {
           await updateDoc(doc(db, "users", t.uid), {
             followers: isF ? arrayRemove(me.uid) : arrayUnion(me.uid)
@@ -535,9 +549,10 @@ document.addEventListener('click', async (e) => {
   }
 
   if (target?.id === 'saveProfileBtn' && auth.currentUser) {
+    if (!canWrite(`profile:${auth.currentUser.uid}`, 3000)) return;
     const rawUrl = (document.getElementById('profPhotoUrl')?.value || '').trim();
     const cleanUrl = rawUrl ? safeSrc(rawUrl) : '';
-    const dobVal = document.getElementById('profDob')?.value || '';
+    const dobVal = (document.getElementById('profDob')?.value || '').slice(0, 10);
     try {
       await setDoc(doc(db, "users", auth.currentUser.uid), {
         photoURL: cleanUrl,
@@ -577,7 +592,14 @@ const tagCards = () => {
       const t = document.createElement('div');
       t.className = 'uploader-tag';
       t.style.cssText = 'font-size:0.75rem;margin-bottom:0.4rem;color:var(--text-muted);';
-      t.innerHTML = `By <button type="button" data-vuser="${esc(handle)}" style="background:none;border:none;color:#1D3B8B;font-weight:700;cursor:pointer;text-decoration:underline;">${esc(up)}</button>`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.vuser = handle;
+      btn.style.cssText = 'background:none;border:none;color:#1D3B8B;font-weight:700;cursor:pointer;text-decoration:underline;';
+      btn.textContent = up;
+
+      t.append('By ', btn);
       c.firstElementChild?.appendChild(t);
     }
   });

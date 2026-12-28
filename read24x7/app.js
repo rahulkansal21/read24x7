@@ -23,9 +23,16 @@ const ALLOWED_PDF_HOSTS = [
   "www.gutenberg.org"
 ];
 
-const escText = (s = '') => String(s).replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
+const escText = (s = '') => (
+  window.R24Security?.escapeHtml
+    ? window.R24Security.escapeHtml(s)
+    : String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]))
+);
+
+const canWrite = (key, gapMs = 2500) =>
+  window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
 
 function normalizePdfUrl(rawUrl) {
   if (!rawUrl) return "";
@@ -41,10 +48,6 @@ function normalizePdfUrl(rawUrl) {
   } catch {
     return "";
   }
-}
-
-function isAllowedPdfUrl(rawUrl) {
-  return Boolean(normalizePdfUrl(rawUrl));
 }
 
 document.getElementById('navControls').innerHTML = `
@@ -96,9 +99,9 @@ document.getElementById('modalsRoot').innerHTML = `
       <span class="close-modal" data-close="profileModal">&times;</span>
       <h3 style="color:var(--brand-red); margin-bottom:0.3rem;">My Profile</h3>
       <p style="font-size:0.78rem; color:#10B981; font-weight:700; margin-bottom:1rem;">Verified Google Account</p>
-      <div class="form-group"><label>Display Name</label><input type="text" id="profName"></div>
-      <div class="form-group"><label>Username (@handle)</label><input type="text" id="profUsername"></div>
-      <div class="form-group"><label>Exam Goal / Bio</label><input type="text" id="profGoal" placeholder="e.g. SSC CGL & Railway Aspirant"></div>
+      <div class="form-group"><label>Display Name</label><input type="text" id="profName" maxlength="80"></div>
+      <div class="form-group"><label>Username (@handle)</label><input type="text" id="profUsername" maxlength="30"></div>
+      <div class="form-group"><label>Exam Goal / Bio</label><input type="text" id="profGoal" maxlength="160" placeholder="e.g. SSC CGL & Railway Aspirant"></div>
       <div class="form-group"><label>Email</label><input type="text" id="profEmail" disabled style="opacity:0.7;"></div>
       <button class="btn" style="width:100%;" id="saveProfileBtn">Save Profile Changes</button>
     </div>
@@ -111,16 +114,16 @@ document.getElementById('modalsRoot').innerHTML = `
       <input type="hidden" id="editDocId" value="">
       <div class="form-group" id="typeSelectorWrap"><label>What do you want to add?</label><select id="uploadType"><option value="quote">Quote</option><option value="book">Book PDF Link</option></select></div>
       <div id="quoteFields">
-        <div class="form-group"><label>Quote Text</label><textarea id="qText" rows="3"></textarea></div>
-        <div class="form-group"><label>Author</label><input type="text" id="qAuthor"></div>
+        <div class="form-group"><label>Quote Text</label><textarea id="qText" rows="3" maxlength="600"></textarea></div>
+        <div class="form-group"><label>Author</label><input type="text" id="qAuthor" maxlength="120"></div>
         <div class="form-group"><label>Category</label><select id="qCategory"><option value="Motivation">Motivation</option><option value="Wisdom">Wisdom</option><option value="Books">Books</option></select></div>
       </div>
       <div id="bookFields" style="display:none;">
-        <div class="form-group"><label>Book Title</label><input type="text" id="bTitle"></div>
-        <div class="form-group"><label>Author</label><input type="text" id="bAuthor"></div>
-        <div class="form-group"><label>Category</label><input type="text" id="bCategory" placeholder="e.g. Static GK, History"></div>
-        <div class="form-group"><label>Short Description</label><textarea id="bDesc" rows="2"></textarea></div>
-        <div class="form-group"><label>Google Drive PDF Link</label><input type="url" id="bLink" placeholder="Paste Google Drive link"></div>
+        <div class="form-group"><label>Book Title</label><input type="text" id="bTitle" maxlength="180"></div>
+        <div class="form-group"><label>Author</label><input type="text" id="bAuthor" maxlength="120"></div>
+        <div class="form-group"><label>Category</label><input type="text" id="bCategory" maxlength="60" placeholder="e.g. Static GK, History"></div>
+        <div class="form-group"><label>Short Description</label><textarea id="bDesc" rows="2" maxlength="500"></textarea></div>
+        <div class="form-group"><label>Google Drive PDF Link</label><input type="url" id="bLink" maxlength="500" placeholder="Paste Google Drive link"></div>
       </div>
       <button class="btn" style="width:100%;" id="submitBtn">Save &amp; Submit</button>
     </div>
@@ -209,9 +212,10 @@ document.getElementById('openProfileBtn').onclick = () => {
 
 document.getElementById('saveProfileBtn').onclick = async () => {
   const user = auth.currentUser; if (!user) return;
-  const newName = document.getElementById('profName').value.trim();
-  const newUname = document.getElementById('profUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-  const newGoal = document.getElementById('profGoal').value.trim();
+  if (!canWrite(`profileSave:${user.uid}`, 3000)) return alert("Thoda wait karein.");
+  const newName = document.getElementById('profName').value.trim().slice(0, 80);
+  const newUname = document.getElementById('profUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30);
+  const newGoal = document.getElementById('profGoal').value.trim().slice(0, 160);
   if (newUname.length < 3) return alert("Username must be at least 3 characters.");
   if (newUname !== currentUserProfile.username) {
     const qSnap = await getDocs(query(collection(db, "users"), where("username", "==", newUname)));
@@ -292,7 +296,12 @@ async function loadFromDatabase() {
         const pendSnap = await getDocs(query(collection(db, "submissions"), where("status", "==", "pending")));
         const pending = pendSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (pending.length) {
-          pendingHtml = pending.map(i => `<div class="pending-item"><div><strong>[${i.type.toUpperCase()}]</strong> ${i.type === 'quote' ? `"${i.text}" — ${i.author}` : `${i.title} (${i.pdfLink})`}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${i.submittedBy}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${i.id}">Approve</button><button class="btn btn-reject" data-delete="${i.id}">Delete</button></div></div>`).join('');
+          pendingHtml = pending.map(i => {
+            const summary = i.type === 'quote'
+              ? `"${escText(i.text)}" — ${escText(i.author)}`
+              : `${escText(i.title)} (${escText(i.pdfLink)})`;
+            return `<div class="pending-item"><div><strong>[${escText(String(i.type || '').toUpperCase())}]</strong> ${summary}<div style="font-size:0.8rem;color:var(--text-muted);">By: ${escText(i.submittedBy)}</div></div><div style="display:flex;gap:0.5rem;"><button class="btn btn-approve" data-approve="${escText(i.id)}">Approve</button><button class="btn btn-reject" data-delete="${escText(i.id)}">Delete</button></div></div>`;
+          }).join('');
         }
       } catch (pErr) {
         console.warn("Pending queue error:", pErr);
@@ -313,20 +322,20 @@ function isAdminUser() {
 function renderAll() {
   const q = document.getElementById('searchInput').value.toLowerCase(), adminFlag = isAdminUser();
   document.getElementById('quotesContainer').innerHTML = allQuotes
-    .filter(x => (activeCategory === 'all' || x.category === activeCategory) && (x.text.toLowerCase().includes(q) || x.author.toLowerCase().includes(q)))
-    .map(x => `<div class="quote-card"><div class="quote-text">"${x.text}"</div><div class="quote-footer"><span>— ${x.author}</span><div style="display:flex;gap:0.4rem;"><button class="copy-btn" data-copy="${encodeURIComponent(x.text + ' — ' + x.author)}">Copy</button>${(adminFlag && !x.isDemo) ? `<button class="copy-btn" data-edit-q="${x.id}">Edit</button><button class="copy-btn" style="color:#EF4444;" data-delete="${x.id}">Del</button>` : ''}</div></div></div>`).join('');
+    .filter(x => (activeCategory === 'all' || x.category === activeCategory) && (String(x.text || '').toLowerCase().includes(q) || String(x.author || '').toLowerCase().includes(q)))
+    .map(x => `<div class="quote-card"><div class="quote-text">"${escText(x.text)}"</div><div class="quote-footer"><span>— ${escText(x.author)}</span><div style="display:flex;gap:0.4rem;"><button class="copy-btn" data-copy="${encodeURIComponent((x.text || '') + ' — ' + (x.author || ''))}">Copy</button>${(adminFlag && !x.isDemo) ? `<button class="copy-btn" data-edit-q="${escText(x.id)}">Edit</button><button class="copy-btn" style="color:#EF4444;" data-delete="${escText(x.id)}">Del</button>` : ''}</div></div></div>`).join('');
 
-  const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
+  const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (String(b.title || '').toLowerCase().includes(q) || String(b.author || '').toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => {
       const safePdf = normalizePdfUrl(b.pdfLink) || "#";
       return `
       <div class="book-card">
-        <div><span class="book-badge">${b.category}</span><div class="book-title">${b.title}</div><div class="book-author">By ${b.author}</div><div class="book-desc">${b.description || ''}</div></div>
-        <div><a href="${safePdf}" target="_blank" rel="noopener noreferrer" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${b.id}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${b.id}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${b.id}">Delete</button></div>` : ''}</div>
+        <div><span class="book-badge">${escText(b.category)}</span><div class="book-title">${escText(b.title)}</div><div class="book-author">By ${escText(b.author)}</div><div class="book-desc">${escText(b.description || '')}</div></div>
+        <div><a href="${escText(safePdf)}" target="_blank" rel="noopener noreferrer nofollow" class="btn-pdf">Read / Download PDF</a>${b.quiz && b.quiz.length ? `<button class="btn btn-outline" style="width:100%;margin-top:0.5rem;" data-quiz="${escText(b.id)}">Take Practice Quiz (${b.quiz.length} Qs)</button>` : ''}${(adminFlag && !b.isDemo) ? `<div style="display:flex;gap:0.5rem;margin-top:0.6rem;"><button class="copy-btn" style="flex:1;" data-edit-b="${escText(b.id)}">Edit</button><button class="copy-btn" style="flex:1;color:#EF4444;" data-delete="${escText(b.id)}">Delete</button></div>` : ''}</div>
       </div>`;
     }).join('')
-    : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${activeBookCat}" yet.</p>`;
+    : `<p style="color:var(--text-muted); grid-column:1/-1;">No PDFs found for "${escText(activeBookCat)}" yet.</p>`;
 }
 
 function renderQuizQuestions(filter = 'all') {
@@ -537,18 +546,19 @@ document.getElementById('retryQuizBtn').onclick = () => {
 
 document.getElementById('submitBtn').onclick = async () => {
   const user = auth.currentUser; if (!user) return alert("Please login first!");
+  if (!canWrite(`submit:${user.uid}`, 4000)) return alert("Thoda wait karein.");
   const editId = document.getElementById('editDocId').value, type = document.getElementById('uploadType').value;
   const status = isAdminUser() ? "approved" : "pending", payload = { type, status };
   if (type === "quote") {
-    payload.text = document.getElementById('qText').value.trim();
-    payload.author = document.getElementById('qAuthor').value.trim() || "Unknown";
+    payload.text = document.getElementById('qText').value.trim().slice(0, 600);
+    payload.author = (document.getElementById('qAuthor').value.trim() || "Unknown").slice(0, 120);
     payload.category = document.getElementById('qCategory').value;
     if (!payload.text) return alert("Quote likhein!");
   } else {
-    payload.title = document.getElementById('bTitle').value.trim();
-    payload.author = document.getElementById('bAuthor').value.trim() || "Unknown";
-    payload.category = document.getElementById('bCategory').value.trim() || "General";
-    payload.description = document.getElementById('bDesc').value.trim();
+    payload.title = document.getElementById('bTitle').value.trim().slice(0, 180);
+    payload.author = (document.getElementById('bAuthor').value.trim() || "Unknown").slice(0, 120);
+    payload.category = (document.getElementById('bCategory').value.trim() || "General").slice(0, 60);
+    payload.description = document.getElementById('bDesc').value.trim().slice(0, 500);
     payload.pdfLink = normalizePdfUrl(document.getElementById('bLink').value.trim());
     if (!payload.title || !payload.pdfLink) {
       return alert("Sirf allowed HTTPS PDF links (Read24x7, Google Drive, Docs, Archive.org, Gutenberg) allow hain!");

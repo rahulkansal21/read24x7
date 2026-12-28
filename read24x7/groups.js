@@ -4,9 +4,20 @@ while (!window.R24Social || !window.R24Social.base) {
 }
 const S = window.R24Social;
 const { onAuthStateChanged } = await import(S.base + "firebase-auth.js");
-const { collection, doc, getDoc, updateDoc, deleteDoc, addDoc, query, orderBy, onSnapshot, arrayUnion, arrayRemove } = await import(S.base + "firebase-firestore.js");
+const {
+  collection,
+  doc,
+  getDoc,
+  updateDoc,
+  deleteDoc,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  arrayUnion,
+  arrayRemove
+} = await import(S.base + "firebase-firestore.js");
 
-// Security helpers: prevent XSS & unsafe URLs
 const esc = (s = '') => (
   window.R24Security?.escapeHtml
     ? window.R24Security.escapeHtml(s)
@@ -110,9 +121,10 @@ async function openIg() {
   renderSide();
 }
 
-document.getElementById('openIgMessengerBtn').onclick = openIg;
+const openBtn = document.getElementById('openIgMessengerBtn');
+if (openBtn) openBtn.onclick = openIg;
 document.getElementById('closeIgBtn').onclick = () => {
-  if (S.chatUnsub) S.chatUnsub();
+  if (S.activeThreadUnsub) { S.activeThreadUnsub(); S.activeThreadUnsub = null; }
   document.getElementById('igPage').style.display = 'none';
 };
 document.querySelectorAll('.ig-tab').forEach(t => t.onclick = () => {
@@ -125,6 +137,7 @@ document.getElementById('igSearch').oninput = renderSide;
 
 window.openIgDirectToUser = async (u) => {
   await openIg();
+  S.markThreadRead?.(u.uid);
   openThread(
     collection(S.db, "chats", [S.auth.currentUser.uid, u.uid].sort().join('_'), "messages"),
     `@${u.username || 'user'}`,
@@ -162,21 +175,28 @@ function renderSide() {
     });
   } else {
     const us = S.users.filter(u => u.uid !== me.uid && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
-    box.innerHTML = us.length ? us.map(u => `
+    box.innerHTML = us.length ? us.map(u => {
+      const unread = S.getUnreadForUser ? S.getUnreadForUser(u.uid) : 0;
+      const badge = unread > 0 ? `<span style="background:#E1306C;color:#fff;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:999px;">${unread}</span>` : '';
+      return `
       <div class="ig-row">
         <div style="display:flex;align-items:center;gap:0.6rem;flex:1;" data-duid="${esc(u.uid)}">
           <img src="${esc(safeSrc(u.photoURL) || (S.avatarUrl + encodeURIComponent(u.username || 'U')))}" style="width:42px;height:42px;border-radius:50%;object-fit:cover;">
           <div>
-            <div style="font-weight:700;font-size:0.86rem;">${esc(u.displayName || 'Reader')}</div>
+            <div style="font-weight:700;font-size:0.86rem;">${esc(u.displayName || 'Reader')} ${badge}</div>
             <div style="font-size:0.74rem;color:var(--brand-red);">@${esc(u.username || 'user')}</div>
           </div>
         </div>
         <button type="button" class="copy-btn" data-vuser="${esc(u.username)}">Profile</button>
-      </div>`).join('') : '<p style="text-align:center;color:var(--text-muted);padding:1.5rem;font-size:0.8rem;">No readers found.</p>';
+      </div>`;
+    }).join('') : '<p style="text-align:center;color:var(--text-muted);padding:1.5rem;font-size:0.8rem;">No readers found.</p>';
 
     box.querySelectorAll('[data-duid]').forEach(r => r.onclick = () => {
       const u = S.users.find(x => x.uid === r.dataset.duid);
-      if (u) openThread(collection(S.db, "chats", [me.uid, u.uid].sort().join('_'), "messages"), `@${u.username || 'user'}`, false, null, u.photoURL, [], u);
+      if (u) {
+        S.markThreadRead?.(u.uid);
+        openThread(collection(S.db, "chats", [me.uid, u.uid].sort().join('_'), "messages"), `@${u.username || 'user'}`, false, null, u.photoURL, [], u);
+      }
     });
   }
 }
@@ -381,9 +401,11 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins, targetMeta = null) {
     inp.focus();
   };
 
-  if (S.chatUnsub) S.chatUnsub();
-  S.chatUnsub = onSnapshot(query(msgCol, orderBy("createdAt", "asc")), (snap) => {
+  if (S.activeThreadUnsub) S.activeThreadUnsub();
+  S.activeThreadUnsub = onSnapshot(query(msgCol, orderBy("createdAt", "asc")), (snap) => {
     latestSnap = snap;
+    if (!isGrp && targetMeta?.uid) S.markThreadRead?.(targetMeta.uid);
+
     const box = document.getElementById('igMsgs');
     box.innerHTML = snap.empty ? '<p style="font-size:0.8rem;color:var(--text-muted);text-align:center;">No messages yet!</p>' : '';
     const gAdm = isGrp && ((gAdmins || []).includes(me.uid) || S.isSiteAdmin(me));

@@ -62,9 +62,9 @@ if (nav && document.getElementById('navControls') && !document.getElementById('o
   const extraNav = document.createElement('span');
   extraNav.style.cssText = 'display:inline-flex; gap:0.45rem; flex-wrap:wrap; align-items:center;';
   extraNav.innerHTML = `
-    <button class="btn" style="background:linear-gradient(135deg,#059669,#10B981); padding:0.42rem 0.85rem; font-size:0.8rem;" id="openExamsBtn">Govt. Exams</button>
-    <button class="copy-btn" id="openLeaderBtn">Leaderboard</button>
-    <button class="copy-btn" id="openSavedBtn">Saved</button>
+    <button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#10B981); padding:0.42rem 0.85rem; font-size:0.8rem;" id="openExamsBtn">Govt. Exams</button>
+    <button type="button" class="copy-btn" id="openLeaderBtn">Leaderboard</button>
+    <button type="button" class="copy-btn" id="openSavedBtn">Saved</button>
   `;
   nav.insertBefore(extraNav, document.getElementById('navControls'));
 }
@@ -226,7 +226,7 @@ document.getElementById('openLeaderBtn')?.addEventListener('click', async () => 
   }
 });
 
-// 3. Bookmarks & Fixed WhatsApp / Telegram Share Buttons (event-driven, no polling loop)
+// 3. Bookmarks & Fixed WhatsApp / Telegram Share Buttons
 const siteHome = atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw");
 const waPrefix = atob("aHR0cHM6Ly9hcGkud2hhdHNhcHAuY29tL3NlbmQ/dGV4dD0=");
 const tgPrefix = atob("aHR0cHM6Ly90Lm1lL3NoYXJlL3VybD91cmw9");
@@ -298,7 +298,7 @@ document.getElementById('openSavedBtn')?.addEventListener('click', async () => {
 // 4. 24x7 Graphical AI Study Tutor
 const aiWidget = document.createElement('div');
 aiWidget.innerHTML = `
-  <button id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.25rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 22px rgba(29,59,139,0.4);">Ask AI Tutor</button>
+  <button type="button" id="aiFloatBtn" style="position:fixed; bottom:20px; right:20px; z-index:180; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; border:none; padding:0.75rem 1.25rem; border-radius:30px; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 8px 22px rgba(29,59,139,0.4);">Ask AI Tutor</button>
   <div class="modal-overlay" id="aiBotModal">
     <div class="modal-box" style="max-width:540px; padding:1.2rem;">
       <span class="close-modal" data-close-feat="aiBotModal">&times;</span>
@@ -331,7 +331,7 @@ aiWidget.innerHTML = `
         <label for="aiImgInput" class="copy-btn" style="padding:0.62rem 0.8rem; cursor:pointer; margin:0; font-weight:700;">Photo</label>
         <input type="file" id="aiImgInput" accept="image/*" style="display:none;">
         <input type="text" id="aiQInput" maxlength="1000" placeholder="Ask question or request a graph..." style="flex:1; padding:0.62rem; border-radius:10px; border:1.5px solid var(--border-soft); background:var(--bg-body); color:var(--text-main); font-size:0.85rem;">
-        <button class="btn" id="aiSendBtn">Send</button>
+        <button type="button" class="btn" id="aiSendBtn">Send</button>
       </div>
     </div>
   </div>
@@ -464,16 +464,16 @@ document.getElementById('aiSendBtn')?.addEventListener('click', async () => {
   box.scrollTop = box.scrollHeight;
 });
 
-// 5. Real WebRTC Call Engine (Peer-to-Peer DM + Admin Support) with Ringtone, Mute, Speaker & Camera Flip
+// 5. Real WebRTC Call Engine (DM + Group Mesh Call + Ringtone + Mute + Speaker + Flip)
 const callRoot = document.createElement('div');
 callRoot.innerHTML = `
   <div class="modal-overlay" id="r24CallModal" style="z-index:9999;">
-    <div class="modal-box" style="max-width:460px; text-align:center;">
+    <div class="modal-box" style="max-width:480px; text-align:center;">
       <h3 id="r24CallTitle" style="color:var(--brand-red); margin-bottom:0.25rem;">Voice / Video Call</h3>
       <div id="r24CallPeer" style="font-size:0.86rem; font-weight:600; color:var(--text-muted); margin-bottom:0.2rem;"></div>
       <div id="r24CallStatus" style="font-size:0.82rem; font-weight:700; color:#1D3B8B; margin-bottom:0.85rem;">Connecting...</div>
 
-      <div id="r24VideoStage" style="display:none; position:relative; background:#0F172A; border-radius:14px; overflow:hidden; margin-bottom:0.9rem; aspect-ratio:16/10;">
+      <div id="r24VideoStage" style="display:none; position:relative; background:#0F172A; border-radius:14px; overflow:hidden; margin-bottom:0.9rem; min-height:210px; max-height:300px;">
         <video id="r24RemoteVideo" autoplay playsinline style="width:100%; height:100%; object-fit:cover;"></video>
         <video id="r24LocalVideo" autoplay playsinline muted style="position:absolute; right:10px; bottom:10px; width:112px; height:76px; object-fit:cover; border-radius:10px; border:2px solid #fff; background:#1E293B;"></video>
       </div>
@@ -499,7 +499,8 @@ document.body.appendChild(callRoot);
 const rtcConfig = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" }
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" }
   ]
 };
 
@@ -542,25 +543,87 @@ const callState = {
   speakerOn: true,
   unsubCall: null,
   unsubRemoteCand: null,
-  unsubIncoming: null
+  incomingUnsubs: [],
+  pendingCandQueue: []
+};
+
+const groupCallState = {
+  groupId: null,
+  callId: null,
+  isVideo: false,
+  localStream: null,
+  peers: new Map(),
+  peerCleanups: new Map(),
+  unsubPeers: null,
+  tiles: new Map()
 };
 
 function makeDmChatId(uidA, uidB) {
   return [String(uidA || ""), String(uidB || "")].sort().join("_");
 }
 
-function setCallUiState({ title, peer, status, isVideo, incoming }) {
+function setCallStatus(text) {
+  const el = document.getElementById('r24CallStatus');
+  if (el) el.innerText = text;
+}
+
+function setCallUiState({ peer, status, isVideo, incoming }) {
   document.getElementById('r24CallModal').style.display = 'flex';
   document.getElementById('r24CallTitle').innerText = isVideo ? 'Video Call' : 'Audio Call';
   document.getElementById('r24CallPeer').innerText = peer || '';
-  document.getElementById('r24CallStatus').innerText = status || '';
+  setCallStatus(status || '');
   document.getElementById('r24VideoStage').style.display = isVideo ? 'block' : 'none';
   document.getElementById('r24CamBtn').style.display = isVideo ? 'inline-block' : 'none';
   document.getElementById('r24FlipBtn').style.display = isVideo ? 'inline-block' : 'none';
   document.getElementById('r24IncomingActions').style.display = incoming ? 'flex' : 'none';
 }
 
-async function cleanupCall(remoteUpdate = false) {
+async function flushQueuedCandidates(pc) {
+  while (callState.pendingCandQueue.length && pc.remoteDescription) {
+    const cand = callState.pendingCandQueue.shift();
+    try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+  }
+}
+
+function renderGroupTiles() {
+  const stage = document.getElementById('r24VideoStage');
+  if (!stage) return;
+  let grid = document.getElementById('r24GroupGrid');
+  if (!grid) {
+    grid = document.createElement('div');
+    grid.id = 'r24GroupGrid';
+    grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px; padding:6px; height:100%; overflow:auto;';
+    stage.appendChild(grid);
+  }
+  grid.innerHTML = '';
+  groupCallState.tiles.forEach((entry, key) => {
+    const tile = document.createElement('div');
+    tile.style.cssText = 'position:relative; background:#1E293B; border-radius:10px; overflow:hidden; min-height:95px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:0.75rem;';
+    if (entry.stream && entry.isVideo) {
+      const vid = document.createElement('video');
+      vid.autoplay = true;
+      vid.playsInline = true;
+      vid.muted = key === 'local';
+      vid.srcObject = entry.stream;
+      vid.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+      tile.appendChild(vid);
+    } else if (entry.stream) {
+      const aud = document.createElement('audio');
+      aud.autoplay = true;
+      aud.playsInline = true;
+      aud.muted = key === 'local';
+      aud.srcObject = entry.stream;
+      tile.appendChild(aud);
+    }
+    const label = document.createElement('span');
+    label.textContent = entry.label;
+    label.style.cssText = 'position:absolute; left:6px; bottom:6px; background:rgba(0,0,0,0.65); padding:2px 6px; border-radius:6px;';
+    tile.appendChild(label);
+    grid.appendChild(tile);
+  });
+}
+
+async function cleanupDmCall(remoteUpdate = false) {
   stopRingtone();
   if (remoteUpdate && callState.chatId && callState.callId) {
     try {
@@ -569,6 +632,7 @@ async function cleanupCall(remoteUpdate = false) {
   }
   callState.unsubCall?.(); callState.unsubCall = null;
   callState.unsubRemoteCand?.(); callState.unsubRemoteCand = null;
+  callState.pendingCandQueue = [];
   if (callState.pc) { callState.pc.close(); callState.pc = null; }
   if (callState.localStream) {
     callState.localStream.getTracks().forEach(t => t.stop());
@@ -579,6 +643,37 @@ async function cleanupCall(remoteUpdate = false) {
   callState.muted = false;
   document.getElementById('r24MuteBtn').innerText = 'Mute';
   document.getElementById('r24CallModal').style.display = 'none';
+}
+
+async function cleanupGroupCall() {
+  stopRingtone();
+  const me = auth.currentUser;
+  if (me && groupCallState.groupId && groupCallState.callId) {
+    await setDoc(
+      doc(db, "study_groups", groupCallState.groupId, "calls", groupCallState.callId, "peers", me.uid),
+      { status: "left" },
+      { merge: true }
+    ).catch(() => {});
+  }
+  groupCallState.unsubPeers?.(); groupCallState.unsubPeers = null;
+  groupCallState.peerCleanups.forEach(fn => { try { fn(); } catch (_) {} });
+  groupCallState.peerCleanups.clear();
+  groupCallState.peers.forEach(pc => pc.close());
+  groupCallState.peers.clear();
+  groupCallState.localStream?.getTracks().forEach(t => t.stop());
+  groupCallState.localStream = null;
+  groupCallState.groupId = null;
+  groupCallState.callId = null;
+  groupCallState.tiles.clear();
+  document.getElementById('r24GroupGrid')?.remove();
+  document.getElementById('r24RemoteVideo').style.display = '';
+  document.getElementById('r24LocalVideo').style.display = '';
+  document.getElementById('r24CallModal').style.display = 'none';
+}
+
+async function cleanupAllCalls(remoteUpdate = false) {
+  if (groupCallState.callId) await cleanupGroupCall();
+  await cleanupDmCall(remoteUpdate);
 }
 
 async function setupPeerConnection(chatId, callId, isCaller, isVideo) {
@@ -595,33 +690,152 @@ async function setupPeerConnection(chatId, callId, isCaller, isVideo) {
   callState.pc = pc;
   stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") setCallStatus("Connected");
+    else if (pc.connectionState === "failed") setCallStatus("Connection failed (Network/Firewall)");
+  };
+
   pc.ontrack = (ev) => {
     const remoteStream = ev.streams?.[0];
     if (!remoteStream) return;
     const remoteAudio = document.getElementById('r24RemoteAudio');
     const remoteVideo = document.getElementById('r24RemoteVideo');
-    if (remoteAudio) remoteAudio.srcObject = remoteStream;
-    if (remoteVideo && isVideo) remoteVideo.srcObject = remoteStream;
+    if (remoteAudio) {
+      remoteAudio.srcObject = remoteStream;
+      remoteAudio.play?.().catch(() => {});
+    }
+    if (remoteVideo && isVideo) {
+      remoteVideo.srcObject = remoteStream;
+      remoteVideo.play?.().catch(() => {});
+    }
+    setCallStatus("Connected");
   };
 
   const candCol = collection(db, "chats", chatId, "calls", callId, isCaller ? "callerCandidates" : "calleeCandidates");
   const remoteCandCol = collection(db, "chats", chatId, "calls", callId, isCaller ? "calleeCandidates" : "callerCandidates");
 
   pc.onicecandidate = async (ev) => {
-    if (ev.candidate) {
-      await addDoc(candCol, ev.candidate.toJSON()).catch(() => {});
-    }
+    if (ev.candidate) await addDoc(candCol, ev.candidate.toJSON()).catch(() => {});
   };
 
-  callState.unsubRemoteCand = onSnapshot(remoteCandCol, (snap) => {
+  callState.unsubRemoteCand = onSnapshot(remoteCandCol, async (snap) => {
+    for (const ch of snap.docChanges()) {
+      if (ch.type !== "added" || !callState.pc) continue;
+      const cand = ch.doc.data();
+      if (callState.pc.remoteDescription) {
+        try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+      } else {
+        callState.pendingCandQueue.push(cand);
+      }
+    }
+  });
+
+  return pc;
+}
+
+async function ensureLocalGroupStream(isVideo) {
+  if (groupCallState.localStream) return groupCallState.localStream;
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: isVideo ? { facingMode: callState.facingMode } : false
+  });
+  groupCallState.localStream = stream;
+  groupCallState.tiles.set('local', { label: 'You', stream, isVideo });
+  renderGroupTiles();
+  return stream;
+}
+
+async function attachGroupMeshPeer(groupId, callId, remoteUid, remoteName, initiator) {
+  const me = auth.currentUser;
+  if (!me || remoteUid === me.uid || groupCallState.peers.has(remoteUid)) return;
+
+  const stream = await ensureLocalGroupStream(groupCallState.isVideo);
+  const pc = new RTCPeerConnection(rtcConfig);
+  groupCallState.peers.set(remoteUid, pc);
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+
+  pc.ontrack = (ev) => {
+    const remoteStream = ev.streams?.[0];
+    if (!remoteStream) return;
+    groupCallState.tiles.set(remoteUid, { label: remoteName || 'Member', stream: remoteStream, isVideo: groupCallState.isVideo });
+    renderGroupTiles();
+  };
+
+  const myPeerRef = doc(db, "study_groups", groupId, "calls", callId, "peers", me.uid);
+  const remotePeerRef = doc(db, "study_groups", groupId, "calls", callId, "peers", remoteUid);
+  const myCandCol = collection(myPeerRef, `cand_${remoteUid}`);
+  const remoteCandCol = collection(remotePeerRef, `cand_${me.uid}`);
+
+  pc.onicecandidate = async (ev) => {
+    if (ev.candidate) await addDoc(myCandCol, ev.candidate.toJSON()).catch(() => {});
+  };
+
+  const unsubCand = onSnapshot(remoteCandCol, (snap) => {
     snap.docChanges().forEach(async (ch) => {
-      if (ch.type === "added" && callState.pc) {
-        try { await callState.pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); } catch (_) {}
+      if (ch.type === "added" && groupCallState.peers.get(remoteUid) === pc) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(ch.doc.data())); } catch (_) {}
       }
     });
   });
 
-  return pc;
+  const unsubSignal = onSnapshot(remotePeerRef, async (snap) => {
+    const d = snap.data();
+    if (!d) return;
+    if (d.status === "left") {
+      pc.close();
+      groupCallState.peers.delete(remoteUid);
+      groupCallState.tiles.delete(remoteUid);
+      renderGroupTiles();
+      groupCallState.peerCleanups.get(remoteUid)?.();
+      groupCallState.peerCleanups.delete(remoteUid);
+      return;
+    }
+    if (!initiator && d.offer && !pc.currentRemoteDescription) {
+      await pc.setRemoteDescription(new RTCSessionDescription(d.offer)).catch(() => {});
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await setDoc(myPeerRef, { uid: me.uid, name: me.displayName || me.email, status: "active", answer: { type: answer.type, sdp: answer.sdp } }, { merge: true });
+    }
+    if (initiator && d.answer && !pc.currentRemoteDescription) {
+      await pc.setRemoteDescription(new RTCSessionDescription(d.answer)).catch(() => {});
+    }
+  });
+
+  groupCallState.peerCleanups.set(remoteUid, () => { unsubCand(); unsubSignal(); });
+
+  if (initiator) {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await setDoc(myPeerRef, { uid: me.uid, name: me.displayName || me.email, status: "active", offer: { type: offer.type, sdp: offer.sdp } }, { merge: true });
+  }
+}
+
+function watchIncomingDmCalls(user) {
+  const peers = (window.R24Social?.users || []).filter(u => u.uid && u.uid !== user.uid);
+  peers.forEach(peer => {
+    const chatId = makeDmChatId(user.uid, peer.uid);
+    const qCalls = query(
+      collection(db, "chats", chatId, "calls"),
+      where("calleeUid", "==", user.uid),
+      where("status", "==", "ringing")
+    );
+    const unsub = onSnapshot(qCalls, (snap) => {
+      snap.docChanges().forEach((ch) => {
+        if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
+        const d = ch.doc.data();
+        if (!d?.offer) return;
+        window._r24PendingCall = { chatId, snap: ch.doc };
+        setCallUiState({
+          peer: d.callerName || `@${peer.username || "User"}`,
+          status: "Incoming call...",
+          isVideo: Boolean(d.isVideo),
+          incoming: true
+        });
+        startRingtone(true);
+      });
+    }, () => {});
+    callState.incomingUnsubs.push(unsub);
+  });
 }
 
 window.R24Call = {
@@ -632,47 +846,58 @@ window.R24Call = {
     if (!peerUid || peerUid === me.uid) return alert("Valid peer user select karein.");
 
     const chatId = makeDmChatId(me.uid, peerUid);
-    const callRef = await addDoc(collection(db, "chats", chatId, "calls"), {
-      callerUid: me.uid,
-      callerName: me.displayName || me.email,
-      calleeUid: peerUid,
-      calleeName: peerUser?.username || peerUser?.displayName || "User",
-      isVideo: Boolean(isVideo),
-      status: "ringing",
-      createdAt: Date.now()
-    });
-
-    callState.chatId = chatId;
-    callState.callId = callRef.id;
-    callState.isVideo = Boolean(isVideo);
-
     setCallUiState({
       peer: `@${peerUser?.username || peerUser?.displayName || "user"}`,
-      status: "Ringing...",
+      status: "Requesting mic/cam...",
       isVideo,
       incoming: false
     });
-    startRingtone(false);
 
-    const pc = await setupPeerConnection(chatId, callRef.id, true, isVideo);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    await updateDoc(callRef, { offer: { type: offer.type, sdp: offer.sdp } });
+    try {
+      const callRef = await addDoc(collection(db, "chats", chatId, "calls"), {
+        callerUid: me.uid,
+        callerName: me.displayName || me.email,
+        calleeUid: peerUid,
+        calleeName: peerUser?.username || peerUser?.displayName || "User",
+        isVideo: Boolean(isVideo),
+        status: "ringing",
+        createdAt: Date.now()
+      });
 
-    callState.unsubCall = onSnapshot(callRef, async (snap) => {
-      const data = snap.data();
-      if (!data) return;
-      if (data.status === "ended" || data.status === "declined") {
-        await cleanupCall(false);
-        return;
-      }
-      if (data.answer && pc.signalingState !== "stable") {
-        stopRingtone();
-        document.getElementById('r24CallStatus').innerText = "Connected";
-        await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
-      }
-    });
+      callState.chatId = chatId;
+      callState.callId = callRef.id;
+      callState.isVideo = Boolean(isVideo);
+      setCallStatus("Ringing...");
+      startRingtone(false);
+
+      const pc = await setupPeerConnection(chatId, callRef.id, true, isVideo);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await updateDoc(callRef, { offer: { type: offer.type, sdp: offer.sdp } });
+
+      callState.unsubCall = onSnapshot(callRef, async (snap) => {
+        const data = snap.data();
+        if (!data) return;
+        if (data.status === "ended" || data.status === "declined") {
+          await cleanupDmCall(false);
+          return;
+        }
+        if (data.answer && !pc.currentRemoteDescription) {
+          stopRingtone();
+          setCallStatus("Connecting media...");
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
+          await flushQueuedCandidates(pc);
+        }
+      });
+    } catch (err) {
+      console.error("Call start failed:", err);
+      alert(`Call start nahi ho payi: ${err?.message || err}`);
+      await cleanupDmCall(false);
+    }
   },
+
+  startDmAudioCall(peerUser) { return this.startPeerCall(peerUser, false); },
+  startDmVideoCall(peerUser) { return this.startPeerCall(peerUser, true); },
 
   async acceptIncoming(chatId, callDoc) {
     const data = callDoc.data();
@@ -687,36 +912,127 @@ window.R24Call = {
       incoming: false
     });
 
-    const pc = await setupPeerConnection(chatId, callDoc.id, false, callState.isVideo);
-    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await updateDoc(callDoc.ref, { status: "active", answer: { type: answer.type, sdp: answer.sdp } });
-    document.getElementById('r24CallStatus').innerText = "Connected";
+    try {
+      const pc = await setupPeerConnection(chatId, callDoc.id, false, callState.isVideo);
+      await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+      await flushQueuedCandidates(pc);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await updateDoc(callDoc.ref, { status: "active", answer: { type: answer.type, sdp: answer.sdp } });
+      setCallStatus("Connecting media...");
 
-    callState.unsubCall = onSnapshot(callDoc.ref, async (s) => {
-      if (s.data()?.status === "ended") await cleanupCall(false);
+      callState.unsubCall = onSnapshot(callDoc.ref, async (s) => {
+        if (s.data()?.status === "ended") await cleanupDmCall(false);
+      });
+    } catch (err) {
+      console.error("Accept failed:", err);
+      alert(`Call accept nahi ho payi: ${err?.message || err}`);
+      await cleanupDmCall(true);
+    }
+  },
+
+  async startGroupCall(groupObj, isVideo = false) {
+    const me = auth.currentUser;
+    if (!me) return alert("Pehle Google login karein.");
+    const groupId = typeof groupObj === "string" ? groupObj : groupObj?.id;
+    const groupName = typeof groupObj === "string" ? "Study Group" : (groupObj?.name || "Study Group");
+    if (!groupId) return alert("Group ID missing hai.");
+
+    const callRef = await addDoc(collection(db, "study_groups", groupId, "calls"), {
+      groupId,
+      groupName,
+      hostUid: me.uid,
+      isVideo: Boolean(isVideo),
+      status: "active",
+      createdAt: Date.now()
+    });
+    await this.joinGroupCall(groupId, callRef.id, groupName, isVideo);
+  },
+
+  startGroupAudioCall(groupObj) { return this.startGroupCall(groupObj, false); },
+  startGroupVideoCall(groupObj) { return this.startGroupCall(groupObj, true); },
+
+  async joinGroupCall(groupId, callId, groupName = "Study Group", isVideo = false) {
+    const me = auth.currentUser;
+    if (!me) return alert("Pehle Google login karein.");
+    stopRingtone();
+    groupCallState.groupId = groupId;
+    groupCallState.callId = callId;
+    groupCallState.isVideo = Boolean(isVideo);
+    groupCallState.tiles.clear();
+
+    setCallUiState({ peer: groupName, status: "Group Call Active", isVideo: Boolean(isVideo), incoming: false });
+    document.getElementById('r24VideoStage').style.display = 'block';
+    document.getElementById('r24RemoteVideo').style.display = 'none';
+    document.getElementById('r24LocalVideo').style.display = 'none';
+
+    await ensureLocalGroupStream(Boolean(isVideo));
+    const myPeerRef = doc(db, "study_groups", groupId, "calls", callId, "peers", me.uid);
+    await setDoc(myPeerRef, { uid: me.uid, name: me.displayName || me.email, status: "active", joinedAt: Date.now() }, { merge: true });
+
+    const peersCol = collection(db, "study_groups", groupId, "calls", callId, "peers");
+    groupCallState.unsubPeers = onSnapshot(peersCol, (snap) => {
+      snap.docs.forEach((d) => {
+        const p = d.data();
+        if (!p?.uid || p.uid === me.uid || p.status === "left") return;
+        attachGroupMeshPeer(groupId, callId, p.uid, p.name || "Member", me.uid < p.uid);
+      });
+    });
+  },
+
+  refreshWatchers() {
+    const user = auth.currentUser;
+    callState.incomingUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+    callState.incomingUnsubs = [];
+    if (!user) return;
+
+    watchIncomingDmCalls(user);
+
+    const myGroups = (window.R24Social?.groups || []).filter(g => (g.members || []).includes(user.uid));
+    myGroups.forEach(g => {
+      const grpCallsQ = query(collection(db, "study_groups", g.id, "calls"), where("status", "==", "active"));
+      const unsub = onSnapshot(grpCallsQ, (snap) => {
+        snap.docChanges().forEach((ch) => {
+          if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
+          const d = ch.doc.data();
+          if (!d || d.hostUid === user.uid) return;
+          window._r24PendingGroupCall = { groupId: g.id, callId: ch.doc.id, groupName: g.name || "Study Group", isVideo: Boolean(d.isVideo) };
+          setCallUiState({ peer: `${g.name || "Group"} (${d.groupName || "Call"})`, status: "Incoming group call...", isVideo: Boolean(d.isVideo), incoming: true });
+          startRingtone(true);
+        });
+      }, () => {});
+      callState.incomingUnsubs.push(unsub);
     });
   }
 };
 
 document.getElementById('r24AcceptCallBtn')?.addEventListener('click', () => {
+  if (window._r24PendingGroupCall) {
+    const g = window._r24PendingGroupCall;
+    window._r24PendingGroupCall = null;
+    window.R24Call.joinGroupCall(g.groupId, g.callId, g.groupName, g.isVideo);
+    return;
+  }
   if (window._r24PendingCall) {
     window.R24Call.acceptIncoming(window._r24PendingCall.chatId, window._r24PendingCall.snap);
     window._r24PendingCall = null;
   }
 });
+
 document.getElementById('r24RejectCallBtn')?.addEventListener('click', async () => {
+  window._r24PendingGroupCall = null;
   if (window._r24PendingCall) {
     await updateDoc(window._r24PendingCall.snap.ref, { status: "declined" }).catch(() => {});
     window._r24PendingCall = null;
   }
-  cleanupCall(false);
+  cleanupAllCalls(false);
 });
-document.getElementById('r24HangupBtn')?.addEventListener('click', () => cleanupCall(true));
+
+document.getElementById('r24HangupBtn')?.addEventListener('click', () => cleanupAllCalls(true));
 
 document.getElementById('r24MuteBtn')?.addEventListener('click', (e) => {
-  const track = callState.localStream?.getAudioTracks?.()[0];
+  const stream = groupCallState.localStream || callState.localStream;
+  const track = stream?.getAudioTracks?.()[0];
   if (!track) return;
   callState.muted = !callState.muted;
   track.enabled = !callState.muted;
@@ -742,26 +1058,42 @@ document.getElementById('r24SpeakerBtn')?.addEventListener('click', async (e) =>
 });
 
 document.getElementById('r24CamBtn')?.addEventListener('click', (e) => {
-  const track = callState.localStream?.getVideoTracks?.()[0];
+  const stream = groupCallState.localStream || callState.localStream;
+  const track = stream?.getVideoTracks?.()[0];
   if (!track) return;
   track.enabled = !track.enabled;
   e.target.innerText = track.enabled ? 'Cam Off' : 'Cam On';
 });
 
 document.getElementById('r24FlipBtn')?.addEventListener('click', async () => {
-  if (!callState.isVideo || !callState.pc) return;
   callState.facingMode = callState.facingMode === "user" ? "environment" : "user";
   const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: callState.facingMode }, audio: false });
   const newTrack = newStream.getVideoTracks()[0];
-  const sender = callState.pc.getSenders().find(s => s.track?.kind === "video");
-  if (sender && newTrack) await sender.replaceTrack(newTrack);
-  const oldTrack = callState.localStream?.getVideoTracks?.()[0];
-  if (oldTrack) { oldTrack.stop(); callState.localStream.removeTrack(oldTrack); }
-  callState.localStream.addTrack(newTrack);
-  document.getElementById('r24LocalVideo').srcObject = callState.localStream;
+
+  if (groupCallState.localStream && groupCallState.peers.size) {
+    for (const pc of groupCallState.peers.values()) {
+      const sender = pc.getSenders().find(s => s.track?.kind === "video");
+      if (sender && newTrack) await sender.replaceTrack(newTrack);
+    }
+    const oldTrack = groupCallState.localStream.getVideoTracks()[0];
+    if (oldTrack) { oldTrack.stop(); groupCallState.localStream.removeTrack(oldTrack); }
+    groupCallState.localStream.addTrack(newTrack);
+    groupCallState.tiles.set('local', { label: 'You', stream: groupCallState.localStream, isVideo: true });
+    renderGroupTiles();
+    return;
+  }
+
+  if (callState.pc && callState.localStream) {
+    const sender = callState.pc.getSenders().find(s => s.track?.kind === "video");
+    if (sender && newTrack) await sender.replaceTrack(newTrack);
+    const oldTrack = callState.localStream.getVideoTracks()[0];
+    if (oldTrack) { oldTrack.stop(); callState.localStream.removeTrack(oldTrack); }
+    callState.localStream.addTrack(newTrack);
+    document.getElementById('r24LocalVideo').srcObject = callState.localStream;
+  }
 });
 
-// 6. Scoped Support Card Admin DM Hook (debounced, no full-body polling)
+// 6. Scoped Support Card Admin DM Hook
 async function resolveAdminUser() {
   const social = window.R24Social;
   if (!social?.db) return null;
@@ -857,8 +1189,8 @@ const supportObserver = new MutationObserver((mutations) => {
 supportObserver.observe(supportTarget, { childList: true, subtree: true });
 
 onAuthStateChanged(auth, (user) => {
-  callState.unsubIncoming?.();
-  callState.unsubIncoming = null;
+  callState.incomingUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+  callState.incomingUnsubs = [];
 
   const isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
   const savedBtn = document.getElementById('openSavedBtn');
@@ -868,26 +1200,5 @@ onAuthStateChanged(auth, (user) => {
   scheduleSupportWire();
 
   if (!user) return;
-  const chatsQ = query(collection(db, "chats"));
-  callState.unsubIncoming = onSnapshot(chatsQ, (chatSnap) => {
-    chatSnap.docs.forEach((cDoc) => {
-      if (!cDoc.id.includes(user.uid)) return;
-      const callsQ = query(collection(db, "chats", cDoc.id, "calls"), where("calleeUid", "==", user.uid), where("status", "==", "ringing"));
-      onSnapshot(callsQ, (callSnap) => {
-        callSnap.docChanges().forEach((ch) => {
-          if (ch.type !== "added" || callState.callId) return;
-          const d = ch.doc.data();
-          if (!d?.offer) return;
-          window._r24PendingCall = { chatId: cDoc.id, snap: ch.doc };
-          setCallUiState({
-            peer: d.callerName || "Incoming User",
-            status: "Incoming call...",
-            isVideo: Boolean(d.isVideo),
-            incoming: true
-          });
-          startRingtone(true);
-        });
-      });
-    });
-  }, () => {});
+  window.R24Call.refreshWatchers();
 });

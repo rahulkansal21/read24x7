@@ -18,6 +18,9 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+const canWrite = (key, gapMs = 2500) =>
+  window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
+
 function safeHttpsHref(raw, fallback = "https://ssc.gov.in") {
   try {
     const u = new URL(raw);
@@ -28,12 +31,14 @@ function safeHttpsHref(raw, fallback = "https://ssc.gov.in") {
 }
 
 function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return window.R24Security?.escapeHtml
+    ? window.R24Security.escapeHtml(str)
+    : String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
 // Inject Govt. Exams, Leaderboard & Saved Notes buttons in Navbar
@@ -130,28 +135,35 @@ document.getElementById('openExamsBtn')?.addEventListener('click', async () => {
 document.getElementById('checkQuizBtn')?.addEventListener('click', async () => {
   const user = auth.currentUser;
   if (!user) return;
+  if (!canWrite(`quizScore:${user.uid}`, 4000)) return;
   const scoreTxt = document.getElementById('quizScore')?.innerText || '';
   const match = scoreTxt.match(/(\d+)\s*\/\s*(\d+)/);
   if (!match) return;
-  const pts = Number(match[1]) * 10;
-  if (pts <= 0) return;
+  const correctCount = Number(match[1]);
+  const totalCount = Number(match[2]);
+  if (totalCount <= 0 || correctCount <= 0 || correctCount > totalCount) return;
+  const pts = Math.min(correctCount * 10, 500);
 
   try {
     const uSnap = await getDoc(doc(db, "users", user.uid));
-    const uname = uSnap.exists() ? (uSnap.data().username || user.email.split('@')[0]) : user.email.split('@')[0];
+    const uname = (uSnap.exists() ? (uSnap.data().username || user.email.split('@')[0]) : user.email.split('@')[0]).slice(0, 40);
     const photo = uSnap.exists() ? (uSnap.data().photoURL || '') : '';
     const todayKey = new Date().toISOString().slice(0, 10);
 
     const lRef = doc(db, "leaderboard", user.uid);
     const lSnap = await getDoc(lRef);
-    const prev = lSnap.exists() ? lSnap.data() : { points: 0, quizzesTaken: 0, streak: 0, lastDay: '' };
-    const newStreak = (prev.lastDay === todayKey) ? (prev.streak || 1) : ((prev.streak || 0) + 1);
+    const prev = lSnap.exists() ? lSnap.data() : { points: 0, score: 0, quizzesTaken: 0, streak: 0, lastDay: '' };
+    const prevPts = Number(prev.points || prev.score || 0);
+    const nextPts = Math.min(prevPts + pts, 100000);
+    const newStreak = (prev.lastDay === todayKey) ? (Number(prev.streak) || 1) : ((Number(prev.streak) || 0) + 1);
 
     await setDoc(lRef, {
+      name: uname,
       username: uname,
       photoURL: safeHttpsHref(photo, ""),
-      points: (prev.points || 0) + pts,
-      quizzesTaken: (prev.quizzesTaken || 0) + 1,
+      score: nextPts,
+      points: nextPts,
+      quizzesTaken: (Number(prev.quizzesTaken) || 0) + 1,
       streak: newStreak,
       lastDay: todayKey
     }, { merge: true });
@@ -176,8 +188,9 @@ document.getElementById('openLeaderBtn')?.addEventListener('click', async () => 
     const avatarBase = atob("aHR0cHM6Ly9hcGkuZGljZWJlYXIuY29tLzcueC9pbml0aWFscy9zdmc/c2VlZD0=");
     snap.forEach(d => {
       const u = d.data();
-      const uname = escapeHtml(u.username || 'reader');
+      const uname = escapeHtml(u.username || u.name || 'reader');
       const avatar = safeHttpsHref(u.photoURL, avatarBase + encodeURIComponent(uname));
+      const pts = Number(u.points ?? u.score ?? 0);
       html += `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem; border-bottom:1px solid var(--border-soft);">
           <div style="display:flex; align-items:center; gap:0.65rem;">
@@ -188,7 +201,7 @@ document.getElementById('openLeaderBtn')?.addEventListener('click', async () => 
               <div style="font-size:0.74rem; color:var(--text-muted);">Streak: ${Number(u.streak || 1)} day(s) • Quizzes: ${Number(u.quizzesTaken || 1)}</div>
             </div>
           </div>
-          <span style="background:#EEF2FF; color:#1D3B8B; font-weight:800; font-size:0.82rem; padding:0.25rem 0.65rem; border-radius:12px;">${Number(u.points || 0)} pts</span>
+          <span style="background:#EEF2FF; color:#1D3B8B; font-weight:800; font-size:0.82rem; padding:0.25rem 0.65rem; border-radius:12px;">${pts} pts</span>
         </div>`;
     });
     body.innerHTML = html;
@@ -208,7 +221,7 @@ function enhanceCards() {
     if (card.querySelector('.share-save-bar')) return;
     const titleEl = card.querySelector('.book-title') || card.querySelector('.quote-text');
     if (!titleEl) return;
-    const titleText = titleEl.innerText.trim();
+    const titleText = titleEl.innerText.trim().slice(0, 180);
     const pdfBtn = card.querySelector('.btn-pdf');
     const shareUrl = safeHttpsHref(pdfBtn ? pdfBtn.href : siteHome, siteHome);
     const shareMsg = encodeURIComponent(titleText + " — Read & Download Free on Read24x7: " + shareUrl);
@@ -232,7 +245,8 @@ document.addEventListener('click', async (e) => {
   if (e.target.classList.contains('save-item-btn')) {
     const user = auth.currentUser;
     if (!user) return alert("Please Sign In with Google first to save bookmarks!");
-    const title = decodeURIComponent(e.target.dataset.saveTitle || '');
+    if (!canWrite(`save:${user.uid}`, 1500)) return;
+    const title = decodeURIComponent(e.target.dataset.saveTitle || '').slice(0, 180);
     const url = safeHttpsHref(decodeURIComponent(e.target.dataset.saveUrl || siteHome), siteHome);
     try {
       await setDoc(doc(db, "users", user.uid), { savedItems: arrayUnion({ title, url }) }, { merge: true });
@@ -300,7 +314,7 @@ aiWidget.innerHTML = `
       <div style="display:flex; gap:0.45rem; align-items:center;">
         <label for="aiImgInput" class="copy-btn" style="padding:0.62rem 0.8rem; cursor:pointer; margin:0; font-weight:700;">Photo</label>
         <input type="file" id="aiImgInput" accept="image/*" style="display:none;">
-        <input type="text" id="aiQInput" placeholder="Ask question or request a graph..." style="flex:1; padding:0.62rem; border-radius:10px; border:1.5px solid var(--border-soft); background:var(--bg-body); color:var(--text-main); font-size:0.85rem;">
+        <input type="text" id="aiQInput" maxlength="1000" placeholder="Ask question or request a graph..." style="flex:1; padding:0.62rem; border-radius:10px; border:1.5px solid var(--border-soft); background:var(--bg-body); color:var(--text-main); font-size:0.85rem;">
         <button class="btn" id="aiSendBtn">Send</button>
       </div>
     </div>
@@ -389,15 +403,17 @@ function formatAiReply(raw = "") {
 
 document.getElementById('aiSendBtn')?.addEventListener('click', async () => {
   const inp = document.getElementById('aiQInput');
-  const q = (inp?.value || '').trim();
+  const q = (inp?.value || '').trim().slice(0, 1000);
   if (!q && !aiImgBase64) return;
+  if (!canWrite("aiAsk", 2000)) return;
   const box = document.getElementById('aiChatBox');
   if (!box) return;
   const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  const safeImgDataUrl = /^data:image\/(jpeg|png|webp);base64,/i.test(String(aiImgDataUrl || '')) ? aiImgDataUrl : '';
   const userBubble = document.createElement('div');
   userBubble.style.cssText = 'align-self:flex-end; background:linear-gradient(135deg,#1D3B8B,#2563EB); color:#fff; padding:0.65rem 0.9rem; border-radius:14px 14px 4px 14px; max-width:82%; font-size:0.84rem; box-shadow:0 3px 10px rgba(29,59,139,0.2);';
-  userBubble.innerHTML = `${aiImgDataUrl ? `<img src="${aiImgDataUrl}" style="max-width:100%; max-height:140px; border-radius:8px; display:block; margin-bottom:5px;">` : ''}<div>${escapeHtml(q || 'Verify this question image')}</div><div style="font-size:0.65rem; opacity:0.8; text-align:right; margin-top:3px;">You • ${escapeHtml(timeStr)}</div>`;
+  userBubble.innerHTML = `${safeImgDataUrl ? `<img src="${escapeHtml(safeImgDataUrl)}" style="max-width:100%; max-height:140px; border-radius:8px; display:block; margin-bottom:5px;">` : ''}<div>${escapeHtml(q || 'Verify this question image')}</div><div style="font-size:0.65rem; opacity:0.8; text-align:right; margin-top:3px;">You • ${escapeHtml(timeStr)}</div>`;
   box.appendChild(userBubble);
 
   const botBubble = document.createElement('div');

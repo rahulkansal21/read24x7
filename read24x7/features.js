@@ -464,7 +464,7 @@ document.getElementById('aiSendBtn')?.addEventListener('click', async () => {
   box.scrollTop = box.scrollHeight;
 });
 
-// 5. Real WebRTC Call Engine (DM + Group Mesh Call + Ringtone + Mute + Speaker + Flip)
+// 5. Real WebRTC Call Engine (DM + Group Mesh Call + Fixed Video Track + Ringtone + Mute + Speaker + Flip)
 const callRoot = document.createElement('div');
 callRoot.innerHTML = `
   <div class="modal-overlay" id="r24CallModal" style="z-index:9999;">
@@ -578,6 +578,25 @@ function setCallUiState({ peer, status, isVideo, incoming }) {
   document.getElementById('r24IncomingActions').style.display = incoming ? 'flex' : 'none';
 }
 
+async function getCallMediaStream(isVideo, facingMode = "user") {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Camera/Mic API unavailable (HTTPS required).");
+  }
+  if (!isVideo) {
+    return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  }
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } }
+    });
+  } catch (err) {
+    console.warn("Video getUserMedia failed, falling back to audio:", err?.name || err);
+    alert(`Camera access nahi mila (${err?.name || "error"}) — audio call par fallback ho raha hai.`);
+    return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  }
+}
+
 async function flushQueuedCandidates(pc) {
   while (callState.pendingCandQueue.length && pc.remoteDescription) {
     const cand = callState.pendingCandQueue.shift();
@@ -607,6 +626,7 @@ function renderGroupTiles() {
       vid.srcObject = entry.stream;
       vid.style.cssText = 'width:100%; height:100%; object-fit:cover;';
       tile.appendChild(vid);
+      vid.play?.().catch(() => {});
     } else if (entry.stream) {
       const aud = document.createElement('audio');
       aud.autoplay = true;
@@ -614,6 +634,7 @@ function renderGroupTiles() {
       aud.muted = key === 'local';
       aud.srcObject = entry.stream;
       tile.appendChild(aud);
+      aud.play?.().catch(() => {});
     }
     const label = document.createElement('span');
     label.textContent = entry.label;
@@ -638,8 +659,13 @@ async function cleanupDmCall(remoteUpdate = false) {
     callState.localStream.getTracks().forEach(t => t.stop());
     callState.localStream = null;
   }
+  const localVid = document.getElementById('r24LocalVideo');
+  const remoteVid = document.getElementById('r24RemoteVideo');
+  if (localVid) localVid.srcObject = null;
+  if (remoteVid) remoteVid.srcObject = null;
   callState.chatId = null;
   callState.callId = null;
+  callState.isVideo = false;
   callState.muted = false;
   document.getElementById('r24MuteBtn').innerText = 'Mute';
   document.getElementById('r24CallModal').style.display = 'none';
@@ -664,6 +690,7 @@ async function cleanupGroupCall() {
   groupCallState.localStream = null;
   groupCallState.groupId = null;
   groupCallState.callId = null;
+  groupCallState.isVideo = false;
   groupCallState.tiles.clear();
   document.getElementById('r24GroupGrid')?.remove();
   document.getElementById('r24RemoteVideo').style.display = '';
@@ -677,14 +704,21 @@ async function cleanupAllCalls(remoteUpdate = false) {
 }
 
 async function setupPeerConnection(chatId, callId, isCaller, isVideo) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-    video: isVideo ? { facingMode: callState.facingMode } : false
-  });
+  const stream = await getCallMediaStream(isVideo, callState.facingMode);
+  const hasVideo = stream.getVideoTracks().length > 0;
   callState.localStream = stream;
+  callState.isVideo = hasVideo;
 
   const localVid = document.getElementById('r24LocalVideo');
-  if (localVid) localVid.srcObject = isVideo ? stream : null;
+  const stage = document.getElementById('r24VideoStage');
+  if (localVid) {
+    localVid.srcObject = hasVideo ? stream : null;
+    if (hasVideo) localVid.play?.().catch(() => {});
+  }
+  if (stage) stage.style.display = hasVideo ? 'block' : 'none';
+  document.getElementById('r24CamBtn').style.display = hasVideo ? 'inline-block' : 'none';
+  document.getElementById('r24FlipBtn').style.display = hasVideo ? 'inline-block' : 'none';
+  document.getElementById('r24CallTitle').innerText = hasVideo ? 'Video Call' : 'Audio Call';
 
   const pc = new RTCPeerConnection(rtcConfig);
   callState.pc = pc;
@@ -700,13 +734,17 @@ async function setupPeerConnection(chatId, callId, isCaller, isVideo) {
     if (!remoteStream) return;
     const remoteAudio = document.getElementById('r24RemoteAudio');
     const remoteVideo = document.getElementById('r24RemoteVideo');
+    const hasRemoteVideo = remoteStream.getVideoTracks().length > 0 || ev.track?.kind === "video";
+
     if (remoteAudio) {
       remoteAudio.srcObject = remoteStream;
       remoteAudio.play?.().catch(() => {});
     }
-    if (remoteVideo && isVideo) {
+    if (remoteVideo && hasRemoteVideo) {
       remoteVideo.srcObject = remoteStream;
       remoteVideo.play?.().catch(() => {});
+      if (stage) stage.style.display = 'block';
+      document.getElementById('r24CallTitle').innerText = 'Video Call';
     }
     setCallStatus("Connected");
   };
@@ -730,17 +768,16 @@ async function setupPeerConnection(chatId, callId, isCaller, isVideo) {
     }
   });
 
-  return pc;
+  return { pc, hasVideo };
 }
 
 async function ensureLocalGroupStream(isVideo) {
   if (groupCallState.localStream) return groupCallState.localStream;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: true,
-    video: isVideo ? { facingMode: callState.facingMode } : false
-  });
+  const stream = await getCallMediaStream(isVideo, callState.facingMode);
+  const hasVideo = stream.getVideoTracks().length > 0;
   groupCallState.localStream = stream;
-  groupCallState.tiles.set('local', { label: 'You', stream, isVideo });
+  groupCallState.isVideo = hasVideo;
+  groupCallState.tiles.set('local', { label: 'You', stream, isVideo: hasVideo });
   renderGroupTiles();
   return stream;
 }
@@ -757,7 +794,8 @@ async function attachGroupMeshPeer(groupId, callId, remoteUid, remoteName, initi
   pc.ontrack = (ev) => {
     const remoteStream = ev.streams?.[0];
     if (!remoteStream) return;
-    groupCallState.tiles.set(remoteUid, { label: remoteName || 'Member', stream: remoteStream, isVideo: groupCallState.isVideo });
+    const hasRemoteVideo = remoteStream.getVideoTracks().length > 0 || groupCallState.isVideo;
+    groupCallState.tiles.set(remoteUid, { label: remoteName || 'Member', stream: remoteStream, isVideo: hasRemoteVideo });
     renderGroupTiles();
   };
 
@@ -838,6 +876,19 @@ function watchIncomingDmCalls(user) {
   });
 }
 
+// Optional Web Push (FCM) token helper for closed-app / background call alerts
+window.R24Push = {
+  async registerToken(token) {
+    const me = auth.currentUser;
+    if (!me || !token) return;
+    await setDoc(
+      doc(db, "users", me.uid),
+      { fcmTokens: arrayUnion(String(token).slice(0, 500)) },
+      { merge: true }
+    ).catch(() => {});
+  }
+};
+
 window.R24Call = {
   async startPeerCall(peerUser, isVideo = false) {
     const me = auth.currentUser;
@@ -854,23 +905,41 @@ window.R24Call = {
     });
 
     try {
+      const { pc, hasVideo } = await setupPeerConnection(chatId, "pending", true, isVideo);
       const callRef = await addDoc(collection(db, "chats", chatId, "calls"), {
         callerUid: me.uid,
         callerName: me.displayName || me.email,
         calleeUid: peerUid,
         calleeName: peerUser?.username || peerUser?.displayName || "User",
-        isVideo: Boolean(isVideo),
+        isVideo: hasVideo,
         status: "ringing",
         createdAt: Date.now()
       });
 
+      // Re-bind candidate subcollections to the real callRef.id
+      callState.unsubRemoteCand?.();
+      const candCol = collection(db, "chats", chatId, "calls", callRef.id, "callerCandidates");
+      const remoteCandCol = collection(db, "chats", chatId, "calls", callRef.id, "calleeCandidates");
+      pc.onicecandidate = async (ev) => {
+        if (ev.candidate) await addDoc(candCol, ev.candidate.toJSON()).catch(() => {});
+      };
+      callState.unsubRemoteCand = onSnapshot(remoteCandCol, async (snap) => {
+        for (const ch of snap.docChanges()) {
+          if (ch.type !== "added" || !callState.pc) continue;
+          const cand = ch.doc.data();
+          if (callState.pc.remoteDescription) {
+            try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+          } else {
+            callState.pendingCandQueue.push(cand);
+          }
+        }
+      });
+
       callState.chatId = chatId;
       callState.callId = callRef.id;
-      callState.isVideo = Boolean(isVideo);
       setCallStatus("Ringing...");
       startRingtone(false);
 
-      const pc = await setupPeerConnection(chatId, callRef.id, true, isVideo);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await updateDoc(callRef, { offer: { type: offer.type, sdp: offer.sdp } });
@@ -903,17 +972,17 @@ window.R24Call = {
     const data = callDoc.data();
     callState.chatId = chatId;
     callState.callId = callDoc.id;
-    callState.isVideo = Boolean(data.isVideo);
+    const requestedVideo = Boolean(data.isVideo);
     stopRingtone();
     setCallUiState({
       peer: data.callerName || "Caller",
       status: "Connecting...",
-      isVideo: callState.isVideo,
+      isVideo: requestedVideo,
       incoming: false
     });
 
     try {
-      const pc = await setupPeerConnection(chatId, callDoc.id, false, callState.isVideo);
+      const { pc } = await setupPeerConnection(chatId, callDoc.id, false, requestedVideo);
       await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
       await flushQueuedCandidates(pc);
       const answer = await pc.createAnswer();
@@ -938,15 +1007,17 @@ window.R24Call = {
     const groupName = typeof groupObj === "string" ? "Study Group" : (groupObj?.name || "Study Group");
     if (!groupId) return alert("Group ID missing hai.");
 
+    const stream = await ensureLocalGroupStream(Boolean(isVideo));
+    const hasVideo = stream.getVideoTracks().length > 0;
     const callRef = await addDoc(collection(db, "study_groups", groupId, "calls"), {
       groupId,
       groupName,
       hostUid: me.uid,
-      isVideo: Boolean(isVideo),
+      isVideo: hasVideo,
       status: "active",
       createdAt: Date.now()
     });
-    await this.joinGroupCall(groupId, callRef.id, groupName, isVideo);
+    await this.joinGroupCall(groupId, callRef.id, groupName, hasVideo);
   },
 
   startGroupAudioCall(groupObj) { return this.startGroupCall(groupObj, false); },

@@ -5,14 +5,24 @@ while (!window.R24Social || !window.R24Social.base) {
 const S = window.R24Social;
 const { onAuthStateChanged } = await import(S.base + "firebase-auth.js");
 const { collection, doc, getDoc, updateDoc, deleteDoc, addDoc, query, orderBy, onSnapshot, arrayUnion, arrayRemove } = await import(S.base + "firebase-firestore.js");
+
 // Security helpers: prevent XSS & unsafe URLs
-const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
+const esc = (s = '') => (
+  window.R24Security?.escapeHtml
+    ? window.R24Security.escapeHtml(s)
+    : String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]))
+);
 const safeSrc = (url = '') => {
   const s = String(url).trim();
-  return /^(https?:|data:image\/|data:application\/pdf)/i.test(s) ? s : '';
+  if (/^data:(image\/|application\/pdf)/i.test(s)) return s;
+  const parsed = window.R24Security?.parseSafeHttpUrl ? window.R24Security.parseSafeHttpUrl(s) : null;
+  if (parsed) return parsed.toString();
+  return /^https?:\/\//i.test(s) ? s : '';
 };
+const canWrite = (key, gapMs = 2000) =>
+  window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
 
 const css = document.createElement('style');
 css.innerHTML = `
@@ -48,14 +58,14 @@ boxUi.innerHTML = `
       <div class="ig-pane">
         <div id="igEmpty" style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--text-muted);padding:1rem;text-align:center;"><strong>Select a Chat or Study Group</strong><p style="font-size:0.8rem;">Send Photos, PDFs, or Study Notes</p></div>
         <div id="igThread" style="display:none;flex-direction:column;height:100%;">
-          <div id="igHead" style="padding:0.6rem 0.9rem;background:var(--bg-card);border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;"></div>
+          <div id="igHead" style="padding:0.6rem 0.9rem;background:var(--bg-card);border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;"></div>
           <div id="igMsgs" style="flex:1;overflow-y:auto;padding:0.85rem;display:flex;flex-direction:column;gap:0.55rem;"></div>
           <div id="igReply" style="display:none;justify-content:space-between;background:#EEF2FF;padding:0.35rem 0.7rem;font-size:0.75rem;color:#1D3B8B;"></div>
           <div id="igFile" style="display:none;justify-content:space-between;background:#DCFCE7;padding:0.35rem 0.7rem;font-size:0.75rem;color:#166534;"><span id="igFileLbl"></span><button type="button" id="igFileClr" style="background:none;border:none;color:#DC2626;font-weight:700;cursor:pointer;">Remove</button></div>
           <div style="padding:0.55rem 0.75rem;background:var(--bg-card);border-top:1px solid var(--border-soft);display:flex;gap:0.4rem;align-items:center;">
             <label for="igFileInp" class="copy-btn" style="padding:0.55rem 0.7rem;cursor:pointer;margin:0;font-weight:700;">Photo/PDF</label>
             <input type="file" id="igFileInp" accept="image/*,application/pdf" style="display:none;">
-            <input type="text" id="igTxtInp" placeholder="Write message..." style="flex:1;padding:0.58rem 0.8rem;border-radius:18px;border:1px solid var(--border-soft);background:var(--bg-body);color:var(--text-main);">
+            <input type="text" id="igTxtInp" maxlength="1000" placeholder="Write message..." style="flex:1;padding:0.58rem 0.8rem;border-radius:18px;border:1px solid var(--border-soft);background:var(--bg-body);color:var(--text-main);">
             <button type="button" class="btn" id="igSendBtn" style="border-radius:18px;">Send</button>
           </div>
         </div>
@@ -121,7 +131,8 @@ window.openIgDirectToUser = async (u) => {
     false,
     null,
     u.photoURL,
-    []
+    [],
+    u
   );
 };
 
@@ -147,7 +158,7 @@ function renderSide() {
 
     box.querySelectorAll('[data-gid]').forEach(r => r.onclick = () => {
       const g = S.groups.find(x => x.id === r.dataset.gid);
-      if (g) openThread(collection(S.db, "study_groups", g.id, "messages"), g.name, true, g.id, g.dp, g.admins || [g.adminUid]);
+      if (g) openThread(collection(S.db, "study_groups", g.id, "messages"), g.name, true, g.id, g.dp, g.admins || [g.adminUid], g);
     });
   } else {
     const us = S.users.filter(u => u.uid !== me.uid && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
@@ -165,7 +176,7 @@ function renderSide() {
 
     box.querySelectorAll('[data-duid]').forEach(r => r.onclick = () => {
       const u = S.users.find(x => x.uid === r.dataset.duid);
-      if (u) openThread(collection(S.db, "chats", [me.uid, u.uid].sort().join('_'), "messages"), `@${u.username || 'user'}`, false, null, u.photoURL, []);
+      if (u) openThread(collection(S.db, "chats", [me.uid, u.uid].sort().join('_'), "messages"), `@${u.username || 'user'}`, false, null, u.photoURL, [], u);
     });
   }
 }
@@ -176,9 +187,10 @@ document.getElementById('gDpInp').onchange = (e) => {
 };
 document.getElementById('gCreateBtn').onclick = async () => {
   const me = S.auth.currentUser;
-  const name = document.getElementById('gNameInp').value.trim();
-  const topic = document.getElementById('gTopicInp').value.trim() || 'Study';
+  const name = document.getElementById('gNameInp').value.trim().slice(0, 50);
+  const topic = (document.getElementById('gTopicInp').value.trim() || 'Study').slice(0, 40);
   if (!me || !name) return alert("Enter group name!");
+  if (!canWrite(`grpCreate:${me.uid}`, 4000)) return alert("Thoda wait karein.");
   await S.sync();
   const myP = S.users.find(u => u.uid === me.uid);
   const sa = S.users.find(u => S.isSiteAdmin(u));
@@ -251,7 +263,7 @@ async function openGroupInfo(gid) {
   document.getElementById('giDelBtn').style.display = isAdm ? 'inline-block' : 'none';
   document.getElementById('giRenameInp').value = g.name;
   document.getElementById('giRenameBtn').onclick = async () => {
-    const n = document.getElementById('giRenameInp').value.trim();
+    const n = document.getElementById('giRenameInp').value.trim().slice(0, 50);
     if (n) { await updateDoc(gRef, { name: n }); openGroupInfo(gid); }
   };
   document.getElementById('giDpFile').onchange = (e) => {
@@ -298,7 +310,7 @@ async function openGroupInfo(gid) {
   document.getElementById('grpInfoModal').style.display = 'flex';
 }
 
-function openThread(msgCol, title, isGrp, gid, dp, gAdmins) {
+function openThread(msgCol, title, isGrp, gid, dp, gAdmins, targetMeta = null) {
   const me = S.auth.currentUser;
   if (!me) return;
   let repTxt = null;
@@ -310,21 +322,42 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins) {
   document.getElementById('igEmpty').style.display = 'none';
   document.getElementById('igThread').style.display = 'flex';
 
+  const callBtns = isGrp
+    ? `<button type="button" id="igGrpAudio" class="copy-btn" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Audio</button>
+       <button type="button" id="igGrpVideo" class="copy-btn" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Video</button>`
+    : `<button type="button" id="igDmAudio" class="copy-btn" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Audio</button>
+       <button type="button" id="igDmVideo" class="copy-btn" style="padding:0.25rem 0.5rem;font-size:0.72rem;">Video</button>`;
+
   const rBtn = isGrp
-    ? `<button type="button" id="igGMenu" class="copy-btn">Group Menu &#8942;</button>`
-    : `<button type="button" id="igClrDm" class="copy-btn" style="color:#DC2626;">Clear</button>`;
+    ? `<div style="display:flex;gap:0.35rem;align-items:center;">${callBtns}<button type="button" id="igGMenu" class="copy-btn">Group Menu &#8942;</button></div>`
+    : `<div style="display:flex;gap:0.35rem;align-items:center;">${callBtns}<button type="button" id="igClrDm" class="copy-btn" style="color:#DC2626;">Clear</button></div>`;
 
   document.getElementById('igHead').innerHTML = `
-    <div style="display:flex;align-items:center;gap:0.55rem;">
+    <div style="display:flex;align-items:center;gap:0.55rem;min-width:0;">
       <button type="button" id="igBack" class="copy-btn">&larr;</button>
-      <img src="${esc(safeSrc(dp) || (S.avatarUrl + encodeURIComponent(title || 'C')))}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;">
-      <strong>${esc(title)}</strong>
+      <img src="${esc(safeSrc(dp) || (S.avatarUrl + encodeURIComponent(title || 'C')))}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+      <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(title)}</strong>
     </div>${rBtn}`;
 
   document.getElementById('igBack').onclick = () => p.classList.remove('open-chat');
-  if (isGrp && gid) document.getElementById('igGMenu').onclick = () => openGroupInfo(gid);
 
-  // Attach Clear DM handler once outside onSnapshot
+  if (isGrp && gid) {
+    document.getElementById('igGMenu').onclick = () => openGroupInfo(gid);
+    const grpObj = targetMeta && targetMeta.id ? targetMeta : { id: gid, name: title };
+    document.getElementById('igGrpAudio')?.addEventListener('click', () => window.R24Call?.startGroupAudioCall?.(grpObj));
+    document.getElementById('igGrpVideo')?.addEventListener('click', () => window.R24Call?.startGroupVideoCall?.(grpObj));
+  } else {
+    const peerObj = targetMeta && targetMeta.uid ? targetMeta : null;
+    document.getElementById('igDmAudio')?.addEventListener('click', () => {
+      if (!peerObj?.uid) return alert("User profile sync nahi hua.");
+      window.R24Call?.startDmAudioCall?.(peerObj);
+    });
+    document.getElementById('igDmVideo')?.addEventListener('click', () => {
+      if (!peerObj?.uid) return alert("User profile sync nahi hua.");
+      window.R24Call?.startDmVideoCall?.(peerObj);
+    });
+  }
+
   const clrBtn = document.getElementById('igClrDm');
   if (clrBtn) {
     clrBtn.onclick = async () => {
@@ -373,7 +406,19 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins) {
       const vOpt = imgSafe ? `<button type="button" data-vimg="${esc(imgSafe)}">View / Save</button>` : '';
       const dOpt = canDel ? `<button type="button" class="mdel" style="color:#EF4444;">Delete</button>` : '';
 
-      b.innerHTML = `<div style="display:flex;justify-content:space-between;gap:6px;"><div style="flex:1;">${sTag}${rTag}${iTag}${pTag}${m.text ? `<div>${esc(m.text)}</div>` : ''}</div><button type="button" class="mdots" style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;">&#8942;</button></div><div class="m-menu" style="display:none;"><button type="button" class="mrep">Reply</button>${vOpt}${dOpt}</div>`;
+      b.innerHTML = `<div style="display:flex;justify-content:space-between;gap:6px;"><div class="msg-body" style="flex:1;">${sTag}${rTag}${iTag}${pTag}</div><button type="button" class="mdots" style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;">&#8942;</button></div><div class="m-menu" style="display:none;"><button type="button" class="mrep">Reply</button>${vOpt}${dOpt}</div>`;
+
+      if (m.text) {
+        const bodyEl = b.querySelector('.msg-body');
+        const txtNode = window.R24Security?.renderSafeMessageElement
+          ? window.R24Security.renderSafeMessageElement(m.text)
+          : (() => {
+              const div = document.createElement('div');
+              div.textContent = String(m.text);
+              return div;
+            })();
+        bodyEl?.appendChild(txtNode);
+      }
 
       const mn = b.querySelector('.m-menu');
       b.querySelector('.mdots').onclick = (ev) => {
@@ -399,8 +444,9 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins) {
   });
 
   const sendMessage = async () => {
-    const txt = inp.value.trim();
+    const txt = inp.value.trim().slice(0, 1000);
     if (!txt && !S.pendingFile) return;
+    if (!canWrite(`msg:${me.uid}`, 1200)) return;
     const myP = S.users.find(u => u.uid === me.uid);
     const pay = { sender: me.uid, senderName: myP?.username || 'user', text: txt, createdAt: Date.now() };
     if (S.pendingFile) {
@@ -459,7 +505,7 @@ if (jp) {
       await updateDoc(r, { members: arrayUnion(u.uid) });
       window.history.replaceState({}, '', window.location.pathname);
       await openIg();
-      openThread(collection(S.db, "study_groups", jp, "messages"), s.data().name, true, jp, s.data().dp, s.data().admins || [s.data().adminUid]);
+      openThread(collection(S.db, "study_groups", jp, "messages"), s.data().name, true, jp, s.data().dp, s.data().admins || [s.data().adminUid], { id: jp, ...s.data() });
     }
   });
 }

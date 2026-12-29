@@ -162,6 +162,19 @@
     .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
     .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
+    .my-uploads-bar {
+      display: none; background: var(--ig-surface); border: 1px solid var(--ig-border);
+      border-radius: 14px; padding: 0.85rem 1rem; margin-bottom: 1rem;
+    }
+    .my-uploads-bar.has-items { display: block; }
+    .my-uploads-list { display: flex; gap: 8px; overflow-x: auto; padding-top: 0.5rem; }
+    .upload-pill {
+      flex: 0 0 auto; background: var(--ig-bg); border: 1px solid var(--ig-border);
+      border-radius: 12px; padding: 0.55rem 0.75rem; font-size: 0.78rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .upload-pill a { color: var(--ig-accent); font-weight: 700; text-decoration: none; }
+
     #adminPanel { display: none; background: var(--ig-surface); border: 1px solid #F59E0B; border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.15rem; }
     #adminPanel:has(#pendingList:empty) { display: none; }
 
@@ -173,13 +186,6 @@
 
     .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.95rem; }
     .quote-card, .book-card { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between; }
-    .quote-text { font-family: 'Lora', serif; font-size: 0.96rem; font-style: italic; margin-bottom: 0.9rem; }
-    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ig-border); padding-top: 0.6rem; font-size: 0.78rem; color: var(--ig-muted); }
-    .book-badge { display: inline-block; background: rgba(217, 43, 43, 0.1); color: var(--ig-accent); font-size: 0.72rem; padding: 0.2rem 0.65rem; border-radius: 999px; margin-bottom: 0.5rem; font-weight: 700; }
-    .book-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.2rem; }
-    .book-author { font-size: 0.77rem; color: var(--ig-muted); margin-bottom: 0.45rem; }
-    .book-desc { font-size: 0.82rem; color: var(--ig-muted); margin-bottom: 0.95rem; }
-    .btn-pdf { display: block; text-align: center; background: var(--ig-accent); color: #fff; text-decoration: none; padding: 0.6rem 0.9rem; border-radius: 11px; font-weight: 600; font-size: 0.82rem; }
     .btn { background: var(--ig-accent); color: #fff; border: none; padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .btn-secondary { background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border); padding: 0.48rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
     .btn-danger { background: #B91C1C; color: #fff; border: none; padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
@@ -234,6 +240,7 @@
     }
     .reel-tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(217, 43, 43, 0.88); align-self: flex-start; }
     .reel-title { font-size: 0.76rem; font-weight: 700; line-height: 1.25; }
+    .reel-link { font-size: 0.68rem; color: #FDE68A; text-decoration: underline; }
 
     .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .swatch-btn {
@@ -241,16 +248,6 @@
       background: var(--ig-subtle); color: var(--ig-text); font-size: 0.76rem; font-weight: 600; cursor: pointer;
     }
     .swatch-btn.active { background: var(--ig-accent); color: #fff; border-color: var(--ig-accent); }
-
-    .r24-ai-fab {
-      position: fixed; bottom: 74px; right: 16px; z-index: 190;
-      width: 50px; height: 50px; border-radius: 999px;
-      background: var(--ig-navy); color: #fff; border: none;
-      box-shadow: 0 12px 26px rgba(29, 59, 139, 0.32);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 20px; cursor: pointer;
-    }
-    @media (min-width: 900px) { .r24-ai-fab { bottom: 24px; right: 24px; } }
 
     html.r24-direct-active header,
     html.r24-direct-active main,
@@ -266,23 +263,6 @@
       z-index: 2147483647 !important; background: var(--dm-wall, #0B1120) !important; color: #F8FAFC !important;
       display: flex !important; flex-direction: column !important; overflow-y: auto !important;
       opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
-    }
-    .r24-ig-dm-lock > div:first-child {
-      position: sticky !important; top: 0 !important; z-index: 10 !important;
-      background: rgba(15, 23, 42, 0.98) !important; border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-      padding: 12px 14px !important; display: flex !important; align-items: center !important;
-      justify-content: space-between !important; gap: 8px !important; flex-shrink: 0 !important;
-    }
-    .r24-ig-dm-lock input[type="text"],
-    .r24-ig-dm-lock input[type="search"] {
-      position: relative !important; display: block !important; width: calc(100% - 28px) !important;
-      margin: 10px 14px !important; background: rgba(30, 41, 59, 0.96) !important; color: #F8FAFC !important;
-      border: 1px solid rgba(148, 163, 184, 0.28) !important; border-radius: 12px !important;
-      padding: 10px 14px !important; flex-shrink: 0 !important;
-    }
-    .r24-ig-dm-lock button {
-      border-radius: 999px !important; font-size: 12px !important; font-weight: 600 !important;
-      padding: 6px 12px !important; line-height: 1.2 !important; white-space: nowrap !important;
     }
   </style>
 </head>
@@ -321,6 +301,14 @@
       <div class="sub-tile" onclick="selectSubject('Static GK')"><h4>Static GK</h4><p>Dance, Fairs, Awards</p></div>
       <div class="sub-tile" onclick="selectSubject('General Science')"><h4>General Science</h4><p>Physics, Chem, Bio</p></div>
       <div class="sub-tile" onclick="selectSubject('Daily Current Affairs')"><h4>Current Affairs</h4><p>Daily Capsule</p></div>
+    </div>
+
+    <div class="my-uploads-bar tab-pane pane-anim" id="myUploadsBar" data-pane="books">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:0.86rem;">Your Uploaded Notes &amp; Docs</strong>
+        <button type="button" class="btn-secondary" onclick="openUploadModal()">+ Upload</button>
+      </div>
+      <div class="my-uploads-list" id="myUploadsList"></div>
     </div>
 
     <section id="books-section" class="tab-pane pane-anim" data-pane="books">
@@ -389,6 +377,7 @@
         <button type="button" class="menu-3bar-btn" onclick="toggleProfileMenu()" title="Menu" aria-label="Menu">☰</button>
       </div>
 
+      <!-- 3-Bar Menu Drawer (Theme, Wallpaper, Support, Edit, Logout) -->
       <div class="menu-3bar-drawer" id="profMenuDrawer">
         <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Theme</div>
         <div class="swatch-row" style="margin-bottom:10px;">
@@ -406,6 +395,7 @@
           <button type="button" class="swatch-btn" data-set-bg="obsidian" onclick="setProfileBg('obsidian')">Obsidian</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="openSupportFromProfile()">Support</button>
           <button type="button" class="btn-secondary" onclick="toggleEditProfileForm()">Edit Profile</button>
           <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
         </div>
@@ -464,12 +454,12 @@
     </div>
   </div>
 
-  <!-- Upload / Reel Card Modal -->
+  <!-- Upload Note Modal (with PDF/Doc Link + File Attach) -->
   <div class="modal-overlay" id="r24UploadModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('r24UploadModal').style.display='none'" aria-label="Close">&times;</button>
-      <h3 style="margin-bottom:0.35rem;">Upload Study Card</h3>
-      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Shows on your Profile grid like Instagram reels.</p>
+      <h3 style="margin-bottom:0.35rem;">Upload Study Note / Doc</h3>
+      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Shows on your Profile grid and in Your Uploaded Notes bar.</p>
       <form onsubmit="submitProfileUpload(event)">
         <div class="form-group">
           <label for="upTitle">Title</label>
@@ -479,11 +469,20 @@
           <label for="upType">Type</label>
           <select id="upType">
             <option value="PDF Note">PDF Note</option>
+            <option value="Document">Document</option>
             <option value="Reel Summary">Reel Summary</option>
             <option value="Quote">Quote</option>
           </select>
         </div>
-        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Publish to Profile</button>
+        <div class="form-group">
+          <label for="upLink">PDF / Document Link (optional)</label>
+          <input id="upLink" type="url" placeholder="https://drive.google.com/... or https://.../notes.pdf" />
+        </div>
+        <div class="form-group">
+          <label for="upFile">Attach File (.pdf, .doc, .docx, .txt)</label>
+          <input id="upFile" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Publish to Profile &amp; Feed</button>
       </form>
     </div>
   </div>
@@ -493,7 +492,6 @@
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('r24GroupModal').style.display='none'" aria-label="Close">&times;</button>
       <h3 style="margin-bottom:0.35rem;">Create Study Group</h3>
-      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Start a group discussion for SSC, Railway, or GK notes.</p>
       <form onsubmit="submitFallbackGroup(event)">
         <div class="form-group">
           <label for="r24GroupName">Group Name</label>
@@ -589,7 +587,6 @@
       }
     }
 
-    // Call from Firebase onAuthStateChanged / signInWithPopup handler
     window.r24SyncAuthUser = function(firebaseUser, openDash) {
       if (!firebaseUser) {
         localStorage.removeItem('r24_session_user');
@@ -608,6 +605,43 @@
       if (openDash) openProfileModal();
     };
 
+    function renderUploadsViews() {
+      const uploads = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
+      const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
+      const statU = document.getElementById('statUploads');
+      const statG = document.getElementById('statGroups');
+      if (statU) statU.textContent = String(uploads.length);
+      if (statG) statG.textContent = String(groups.length);
+
+      const grid = document.getElementById('profileReelsGrid');
+      if (grid) {
+        grid.innerHTML = uploads.length
+          ? uploads.map(u => `
+              <div class="reel-tile">
+                <span class="reel-tag">${u.type || 'Note'}</span>
+                <div>
+                  <div class="reel-title">${u.title}</div>
+                  ${u.href ? `<a class="reel-link" href="${u.href}" target="_blank" rel="noopener">${u.fileName || 'Open Doc'}</a>` : ''}
+                </div>
+              </div>
+            `).join('')
+          : '<div class="reel-tile"><span class="reel-tag">Reel</span><div class="reel-title">Upload your first note or PDF</div></div>';
+      }
+
+      const bar = document.getElementById('myUploadsBar');
+      const list = document.getElementById('myUploadsList');
+      if (bar && list) {
+        bar.classList.toggle('has-items', uploads.length > 0);
+        list.innerHTML = uploads.map(u => `
+          <div class="upload-pill">
+            <strong>${u.title}</strong>
+            <span>(${u.type})</span>
+            ${u.href ? `<a href="${u.href}" target="_blank" rel="noopener">Open</a>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
     function renderProfileDashboard() {
       const user = getSessionUser() || { email: '', name: 'Reader', bio: 'SSC & Railway aspirant' };
       const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Reader');
@@ -621,23 +655,7 @@
       document.getElementById('profBio').textContent = user.bio || 'SSC & Railway aspirant • Daily revision notes';
       document.getElementById('editProfName').value = displayName;
       document.getElementById('editProfBio').value = user.bio || '';
-
-      const uploads = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
-      const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
-      document.getElementById('statUploads').textContent = String(uploads.length);
-      document.getElementById('statGroups').textContent = String(groups.length);
-
-      const grid = document.getElementById('profileReelsGrid');
-      if (!uploads.length) {
-        grid.innerHTML = '<div class="reel-tile"><span class="reel-tag">Reel</span><div class="reel-title">Upload your first note or PDF</div></div>';
-      } else {
-        grid.innerHTML = uploads.map(u => `
-          <div class="reel-tile">
-            <span class="reel-tag">${u.type || 'Note'}</span>
-            <div class="reel-title">${u.title}</div>
-          </div>
-        `).join('');
-      }
+      renderUploadsViews();
       setTheme(localStorage.getItem('r24_theme') || 'paper');
       setProfileBg(localStorage.getItem('r24_profile_bg') || 'default');
     }
@@ -653,6 +671,10 @@
     }
     function toggleProfileMenu() {
       document.getElementById('profMenuDrawer').classList.toggle('open');
+    }
+    function openSupportFromProfile() {
+      closeProfileModal();
+      switchView('support');
     }
     function toggleEditProfileForm() {
       const f = document.getElementById('profEditForm');
@@ -687,11 +709,26 @@
       e.preventDefault();
       const title = document.getElementById('upTitle').value.trim();
       const type = document.getElementById('upType').value;
+      const link = document.getElementById('upLink').value.trim();
+      const fileInput = document.getElementById('upFile');
+      const file = fileInput.files && fileInput.files[0];
+
+      let href = link;
+      let fileName = '';
+      if (file) {
+        fileName = file.name;
+        href = URL.createObjectURL(file);
+      }
+
       const list = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
-      list.unshift({ id: 'up_' + Date.now(), title, type });
+      list.unshift({ id: 'up_' + Date.now(), title, type, href, fileName });
       localStorage.setItem('r24_user_uploads', JSON.stringify(list));
+
       document.getElementById('upTitle').value = '';
+      document.getElementById('upLink').value = '';
+      fileInput.value = '';
       document.getElementById('r24UploadModal').style.display = 'none';
+      renderUploadsViews();
       renderProfileDashboard();
     }
 
@@ -702,24 +739,37 @@
     function closeLoginModal() {
       document.getElementById('r24LoginModal').style.display = 'none';
     }
+
+    let googleAuthHandled = false;
+    window.addEventListener('r24:google-login-done', () => { googleAuthHandled = true; });
+
     async function loginWithGoogleFirebase() {
       const statusEl = document.getElementById('r24LoginStatus');
-      statusEl.textContent = 'Opening Google Sign-In...';
+      googleAuthHandled = false;
+      statusEl.textContent = 'Connecting Google Auth...';
+
       try {
         if (typeof window.R24Social?.loginWithGoogle === 'function') {
           const res = await window.R24Social.loginWithGoogle();
-          if (res?.user) return window.r24SyncAuthUser(res.user, true);
+          if (res?.user) { googleAuthHandled = true; return window.r24SyncAuthUser(res.user, true); }
         }
         if (typeof window.R24Auth?.signInWithGoogle === 'function') {
           const res = await window.R24Auth.signInWithGoogle();
-          if (res?.user) return window.r24SyncAuthUser(res.user, true);
+          if (res?.user) { googleAuthHandled = true; return window.r24SyncAuthUser(res.user, true); }
         }
         window.dispatchEvent(new CustomEvent('r24:google-login-request', {
-          detail: { onSuccess: (u) => window.r24SyncAuthUser(u, true) }
+          detail: { onSuccess: (u) => { googleAuthHandled = true; window.r24SyncAuthUser(u, true); } }
         }));
       } catch (err) {
         statusEl.textContent = err?.message || 'Google sign-in failed.';
+        return;
       }
+
+      setTimeout(() => {
+        if (!googleAuthHandled && !getSessionUser()) {
+          statusEl.textContent = 'Firebase Google popup handler not detected in modules. Check Authorized Domains in Firebase Console.';
+        }
+      }, 2200);
     }
 
     function openCreateGroupFallback() {
@@ -735,7 +785,7 @@
       list.push({ id: 'grp_' + Date.now(), name, topic });
       localStorage.setItem('r24_custom_groups', JSON.stringify(list));
       document.getElementById('r24GroupModal').style.display = 'none';
-      renderProfileDashboard();
+      renderUploadsViews();
       alert('Study group "' + name + '" created.');
     }
 
@@ -765,94 +815,7 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
 
-    (() => {
-      const symbolMap = [
-        ['mess', '💬', true], ['dm', '💬', true], ['chat', '💬', true],
-        ['status', '🔔', true], ['notif', '🔔', true], ['alert', '🔔', true],
-        ['profile', '👤', true], ['account', '👤', true], ['login', '👤', true],
-        ['save', '🔖', false], ['bookmark', '🔖', false],
-        ['exam', '🏛', false], ['govt', '🏛', false],
-        ['leader', '🏆', false], ['rank', '🏆', false],
-        ['add', '＋', false], ['upload', '＋', false],
-        ['logout', '⎋', false]
-      ];
-
-      const syncHeaderIcons = () => {
-        document.querySelectorAll('header nav button, header nav a, header #navControls button, header #navControls a').forEach(el => {
-          const s = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
-          const hit = symbolMap.find(([k]) => s.includes(k));
-          if (hit && hit[2]) el.dataset.dockDup = '1';
-          if (el.dataset.r24IconDone === '1') return;
-          if (el.querySelector('svg')) { el.dataset.r24IconDone = '1'; return; }
-          if (hit) {
-            if (!el.title && el.textContent.trim()) el.title = el.textContent.trim();
-            el.textContent = hit[1];
-          }
-          el.dataset.r24IconDone = '1';
-        });
-      };
-
-      const lockDirectScreen = () => {
-        const all = Array.from(document.querySelectorAll('div, section, aside'));
-        const hits = all.filter(el => {
-          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #r24GroupModal, #policyModal')) return false;
-          const t = el.textContent || '';
-          if (!t.includes('Read24x7 Direct')) return false;
-          const cs = getComputedStyle(el);
-          return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 80;
-        });
-
-        let target = null;
-        for (const el of hits) {
-          if (!hits.some(other => other !== el && other.contains(el))) {
-            target = el;
-            break;
-          }
-        }
-
-        document.querySelectorAll('.r24-ig-dm-lock').forEach(el => {
-          if (el !== target) el.classList.remove('r24-ig-dm-lock');
-        });
-
-        if (target) {
-          target.classList.add('r24-ig-dm-lock');
-          document.documentElement.classList.add('r24-direct-active');
-        } else {
-          document.documentElement.classList.remove('r24-direct-active');
-        }
-      };
-
-      document.addEventListener('click', (e) => {
-        const lockRoot = e.target.closest('.r24-ig-dm-lock');
-        if (!lockRoot) return;
-        const btn = e.target.closest('button, a');
-        if (!btn) return;
-        const label = (btn.textContent || btn.title || btn.getAttribute('aria-label') || '').toLowerCase();
-
-        if (label.includes('home') || label.includes('back')) {
-          setTimeout(() => {
-            if (document.documentElement.classList.contains('r24-direct-active')) switchView('books');
-          }, 120);
-        } else if (label.includes('profile') || label.includes('account') || label.includes('login')) {
-          e.preventDefault();
-          openProfileAction();
-        } else if (label.includes('group')) {
-          e.preventDefault();
-          openCreateGroupFallback();
-        }
-      }, true);
-
-      let t = null;
-      const sched = () => {
-        clearTimeout(t);
-        t = setTimeout(() => { syncHeaderIcons(); lockDirectScreen(); }, 40);
-      };
-      new MutationObserver(sched).observe(document.body, {
-        childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class']
-      });
-      syncHeaderIcons();
-      lockDirectScreen();
-    })();
+    renderUploadsViews();
   </script>
 
   <script type="module" src="/security-guard.js"></script>

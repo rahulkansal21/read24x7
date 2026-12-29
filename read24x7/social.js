@@ -245,25 +245,25 @@ if (!mountProfileExtraFields()) {
 
 const popDiv = document.createElement('div');
 popDiv.innerHTML = `
-  <div class="modal-overlay" id="pubUserModal" style="z-index:285;"><div class="modal-box" style="text-align:center;">
+  <div class="modal-overlay r24-full" id="pubUserModal" style="z-index:285;"><div class="modal-box" style="text-align:center;">
     <span class="close-modal" data-close-social="pubUserModal">&times;</span>
-    <img id="puImg" src="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;margin-bottom:0.4rem;">
-    <h3 id="puName"></h3><p id="puHandle" style="color:var(--brand-red);font-weight:700;font-size:0.84rem;"></p><p id="puBio" style="font-size:0.8rem;color:var(--text-muted);margin:0.3rem 0;"></p><p id="puDob" style="font-size:0.74rem;color:var(--text-muted);margin-bottom:0.7rem;"></p>
-    <div style="display:flex;justify-content:center;gap:1.2rem;margin-bottom:0.8rem;font-size:0.84rem;"><span><strong id="puFlw">0</strong> Followers</span><span><strong id="puFlg">0</strong> Following</span></div>
-    <div style="display:flex;gap:0.5rem;justify-content:center;"><button class="btn" id="puFlwBtn">Follow</button><button class="btn btn-outline" id="puMsgBtn">Message</button></div>
+    <img id="puImg" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;margin:0.5rem auto 0.4rem;">
+    <h3 id="puName"></h3><p id="puHandle" style="color:var(--brand-red);font-weight:700;font-size:0.86rem;"></p><p id="puBio" style="font-size:0.82rem;color:var(--text-muted);margin:0.35rem 0;"></p><p id="puDob" style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.75rem;"></p>
+    <div style="display:flex;justify-content:center;gap:1.4rem;margin-bottom:0.9rem;font-size:0.88rem;"><span><strong id="puFlw">0</strong> Followers</span><span><strong id="puFlg">0</strong> Following</span></div>
+    <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;"><button class="btn" id="puFlwBtn">Follow</button><button class="btn btn-outline" id="puMsgBtn">Message</button></div>
   </div></div>
 
-  <div class="modal-overlay" id="imgViewModal" style="z-index:295;"><div class="modal-box" style="max-width:500px;text-align:center;">
+  <div class="modal-overlay r24-full" id="imgViewModal" style="z-index:295;"><div class="modal-box" style="text-align:center;justify-content:center;">
     <span class="close-modal" data-close-social="imgViewModal">&times;</span>
-    <img id="fullImgEl" src="" style="max-width:100%;max-height:65vh;border-radius:10px;margin-bottom:0.7rem;">
+    <img id="fullImgEl" src="" style="max-width:100%;max-height:72dvh;object-fit:contain;border-radius:12px;margin:0 auto 0.85rem;">
     <div><a id="dlImgEl" href="" download="read24x7.jpg" class="btn" style="text-decoration:none;">Download Image</a></div>
   </div></div>
 
-  <div class="modal-overlay" id="r24InboxModal" style="z-index:290;"><div class="modal-box" style="max-width:560px;">
+  <div class="modal-overlay r24-full" id="r24InboxModal" style="z-index:290;"><div class="modal-box">
     <span class="close-modal" data-close-social="r24InboxModal">&times;</span>
     <h3 style="color:var(--brand-red);margin-bottom:0.25rem;">Message Status (Unread vs No Msg)</h3>
     <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem;">Naye messages wale users upar dikhenge. Click karke DM open karein.</p>
-    <div id="r24InboxList" style="max-height:380px;overflow-y:auto;">Loading...</div>
+    <div id="r24InboxList" style="flex:1;overflow-y:auto;">Loading...</div>
   </div></div>`;
 document.body.appendChild(popDiv);
 
@@ -311,7 +311,7 @@ function renderInboxTracker() {
         <div style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
           <img src="${avatar}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
           <div style="min-width:0;">
-            <div style="font-weight:700;font-size:0.86rem;">${name} <span style="color:var(--text-muted);font-weight:500;">@${handle}</span></div>
+            <div style="font-weight:700;font-size:0.86rem;">${name} <button type="button" data-vuser="${handle}" style="background:none;border:none;color:var(--brand-blue);font-weight:600;cursor:pointer;padding:0;">@${handle}</button></div>
             <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${preview}</div>
           </div>
         </div>
@@ -445,10 +445,25 @@ function startChatsListener(user) {
   };
 }
 
-window.openPubUser = async (h) => {
+function syncProfileUrl(handle, replace = false) {
+  const clean = String(handle || '').replace(/^@/, '').trim();
+  if (!clean) return;
+  const targetPath = `/u/${encodeURIComponent(clean)}`;
+  if (window.location.pathname === targetPath) return;
+  try {
+    if (replace) window.history.replaceState({ r24User: clean }, '', targetPath);
+    else window.history.pushState({ r24User: clean }, '', targetPath);
+  } catch {}
+}
+
+window.openPubUser = async (h, opts = {}) => {
+  const cleanHandle = String(h || '').replace(/^@/, '').trim();
+  if (!cleanHandle) return;
+  if (!opts.skipUrl) syncProfileUrl(cleanHandle, Boolean(opts.replaceUrl));
+
   if (!auth.currentUser) return alert("Please login first!");
   await window.R24Social.sync();
-  const t = window.R24Social.users.find(u => (u.username || '').toLowerCase() === String(h || '').toLowerCase());
+  const t = window.R24Social.users.find(u => (u.username || '').toLowerCase() === cleanHandle.toLowerCase());
   if (!t) return alert("User not found!");
   const me = auth.currentUser;
   const flw = t.followers || [];
@@ -490,7 +505,7 @@ window.openPubUser = async (h) => {
           await updateDoc(doc(db, "users", me.uid), {
             following: isF ? arrayRemove(t.uid) : arrayUnion(t.uid)
           });
-          window.openPubUser(h);
+          window.openPubUser(cleanHandle, { skipUrl: true });
         } catch (err) {
           console.warn("Follow blocked by Firestore rules:", err.code || err);
           alert("Follow abhi Firestore rules se block hai.");
@@ -514,6 +529,10 @@ document.addEventListener('click', async (e) => {
   if (closeId) {
     const el = document.getElementById(closeId);
     if (el) el.style.display = 'none';
+    if (closeId === 'pubUserModal' && window.location.pathname.startsWith('/u/')) {
+      try { window.history.pushState({}, '', '/'); } catch {}
+    }
+    return;
   }
 
   const dmUid = target?.dataset?.openDmUid;
@@ -527,6 +546,7 @@ document.addEventListener('click', async (e) => {
     } else if (userObj?.username && window.openPubUser) {
       window.openPubUser(userObj.username);
     }
+    return;
   }
 
   if (target?.id === 'openProfileBtn' && auth.currentUser) {
@@ -565,8 +585,15 @@ document.addEventListener('click', async (e) => {
     }
   }
 
-  const vUser = target?.dataset?.vuser || target?.dataset?.viewUser;
-  if (vUser) window.openPubUser(vUser);
+  const mentionEl = target?.closest?.('[data-vuser], [data-view-user], [data-username], .r24-mention-link, .pub-user-link');
+  if (mentionEl) {
+    const rawHandle = mentionEl.dataset.vuser || mentionEl.dataset.viewUser || mentionEl.dataset.username || mentionEl.textContent;
+    if (rawHandle && rawHandle.trim().length <= 40) {
+      e.preventDefault();
+      window.openPubUser(rawHandle);
+    }
+    return;
+  }
 
   if (target?.dataset?.vimg) {
     const imgSafe = safeSrc(target.dataset.vimg);
@@ -581,28 +608,66 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-let submissionsMap = {};
-const tagCards = () => {
-  document.querySelectorAll('.book-card, .quote-card').forEach(c => {
-    if (c.querySelector('.uploader-tag')) return;
-    const k = c.querySelector('.book-title') || c.querySelector('.quote-text');
-    if (!k) return;
-    const up = submissionsMap[k.innerText.replace(/^"|"$/g, '')];
-    if (up && up.startsWith('@')) {
-      const handle = up.slice(1);
-      const t = document.createElement('div');
-      t.className = 'uploader-tag';
-      t.style.cssText = 'font-size:0.75rem;margin-bottom:0.4rem;color:var(--text-muted);';
-
+function linkifyMentionsInContainer(root) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent) continue;
+    if (parent.closest('button, a, script, style, textarea, input, [data-vuser]')) continue;
+    if (/@[a-zA-Z0-9._-]{2,32}/.test(node.nodeValue || '')) textNodes.push(node);
+  }
+  textNodes.forEach(tn => {
+    const val = tn.nodeValue || '';
+    const regex = /@([a-zA-Z0-9._-]{2,32})/g;
+    let lastIdx = 0, match, frag = null;
+    while ((match = regex.exec(val)) !== null) {
+      if (!frag) frag = document.createDocumentFragment();
+      if (match.index > lastIdx) frag.append(val.slice(lastIdx, match.index));
+      const handle = match[1];
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.vuser = handle;
-      btn.style.cssText = 'background:none;border:none;color:#1D3B8B;font-weight:700;cursor:pointer;text-decoration:underline;';
-      btn.textContent = up;
-
-      t.append('By ', btn);
-      c.firstElementChild?.appendChild(t);
+      btn.className = 'r24-mention-link';
+      btn.style.cssText = 'background:none;border:none;color:#1D3B8B;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;';
+      btn.textContent = `@${handle}`;
+      frag.appendChild(btn);
+      lastIdx = regex.lastIndex;
     }
+    if (frag) {
+      if (lastIdx < val.length) frag.append(val.slice(lastIdx));
+      tn.replaceWith(frag);
+    }
+  });
+}
+
+let submissionsMap = {};
+const tagCards = () => {
+  document.querySelectorAll('.book-card, .quote-card').forEach(c => {
+    if (!c.querySelector('.uploader-tag')) {
+      const k = c.querySelector('.book-title') || c.querySelector('.quote-text');
+      if (k) {
+        const up = submissionsMap[k.innerText.replace(/^"|"$/g, '')];
+        if (up && up.startsWith('@')) {
+          const handle = up.slice(1);
+          const t = document.createElement('div');
+          t.className = 'uploader-tag';
+          t.style.cssText = 'font-size:0.75rem;margin-bottom:0.4rem;color:var(--text-muted);';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.vuser = handle;
+          btn.style.cssText = 'background:none;border:none;color:#1D3B8B;font-weight:700;cursor:pointer;text-decoration:underline;';
+          btn.textContent = up;
+
+          t.append('By ', btn);
+          c.firstElementChild?.appendChild(t);
+        }
+      }
+    }
+    linkifyMentionsInContainer(c);
   });
 };
 window.R24Social.tagCards = tagCards;
@@ -634,11 +699,20 @@ function startSubmissionsListener(user) {
   );
 }
 
+window.addEventListener('popstate', () => {
+  const m = window.location.pathname.match(/^\/u\/([^/]+)/);
+  if (m?.[1]) window.openPubUser(decodeURIComponent(m[1]), { skipUrl: true });
+});
+
 onAuthStateChanged(auth, (user) => {
   ensureMessengerBadge();
   startSubmissionsListener(user);
   if (user) {
     window.R24Social.sync();
+    const initialMatch = window.location.pathname.match(/^\/u\/([^/]+)/);
+    if (initialMatch?.[1]) {
+      window.openPubUser(decodeURIComponent(initialMatch[1]), { skipUrl: true });
+    }
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }

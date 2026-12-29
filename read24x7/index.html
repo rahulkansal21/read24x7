@@ -6,7 +6,7 @@
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0095F6" />
+  <meta name="theme-color" content="#1D3B8B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
@@ -95,15 +95,18 @@
     header nav::-webkit-scrollbar, header #navControls::-webkit-scrollbar { display: none; }
 
     header nav > button, header nav > a, header #navControls > button, header #navControls > a, .icon-btn {
-      position: relative; width: 36px !important; height: 36px !important;
-      min-width: 36px !important; max-width: 36px !important; padding: 0 !important;
-      border-radius: 10px !important; background: var(--ig-subtle) !important;
-      color: var(--ig-text) !important; border: 1px solid var(--ig-border) !important;
-      display: inline-flex !important; align-items: center !important; justify-content: center !important;
-      flex-shrink: 0 !important; cursor: pointer; text-decoration: none; font-size: 15px !important;
+      position: relative; width: 36px; height: 36px;
+      min-width: 36px; max-width: 36px; padding: 0;
+      border-radius: 10px; background: var(--ig-subtle);
+      color: var(--ig-text); border: 1px solid var(--ig-border);
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; cursor: pointer; text-decoration: none; font-size: 15px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    header nav > button:hover, header nav > a:hover, header #navControls > button:hover, header #navControls > a:hover, .icon-btn:hover {
+      transform: translateY(-1px); border-color: var(--ig-accent);
     }
 
-    /* Fixed order for known rail buttons */
     [data-slot="theme"] { order: 1; }
     [data-slot="dm"] { order: 2; }
     [data-slot="status"] { order: 3; }
@@ -115,16 +118,16 @@
     [data-slot="logout"] { order: 9; }
 
     @media (min-width: 900px) {
-      body { padding-left: 76px !important; padding-bottom: 0 !important; }
-      .mobile-dock, .view-tabs { display: none !important; }
+      body { padding-left: 76px; padding-bottom: 0; }
+      .mobile-dock, .view-tabs { display: none; }
       header {
-        position: fixed !important; top: 0; left: 0; bottom: 0; right: auto !important;
-        width: 76px !important; height: 100vh !important;
-        border-right: 1px solid var(--ig-border) !important; border-bottom: none !important;
+        position: fixed; top: 0; left: 0; bottom: 0; right: auto;
+        width: 76px; height: 100vh;
+        border-right: 1px solid var(--ig-border); border-bottom: none;
       }
-      .header-inner { flex-direction: column !important; justify-content: flex-start !important; padding: 14px 10px !important; gap: 12px !important; overflow: visible !important; }
+      .header-inner { flex-direction: column; justify-content: flex-start; padding: 14px 10px; gap: 12px; overflow: visible; }
       .brand-title, .brand-dot { display: none; }
-      header nav, header #navControls { flex-direction: column !important; max-width: 100% !important; overflow: visible !important; }
+      header nav, header #navControls { flex-direction: column; max-width: 100%; overflow: visible; }
     }
 
     /* Mobile Dock */
@@ -144,14 +147,16 @@
 
     .search-box { max-width: 620px; margin: 0 auto 1.15rem; }
     .search-box input { width: 100%; padding: 0.78rem 1rem; border-radius: 14px; border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text); font-family: inherit; font-size: 0.9rem; outline: none; }
+    .search-box input:focus { border-color: var(--ig-accent); }
 
     .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.3rem; }
-    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; }
+    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease; }
+    .sub-tile:hover { transform: translateY(-2px); border-color: var(--ig-accent); }
     .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
     .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
     #adminPanel { display: none; background: var(--ig-surface); border: 1px solid #F59E0B; border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.15rem; }
-    #adminPanel:has(#pendingList:empty) { display: none !important; }
+    #adminPanel:has(#pendingList:empty) { display: none; }
 
     .section-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
     h2 { font-size: 1.15rem; font-weight: 700; }
@@ -175,33 +180,33 @@
     .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
     .info-tile { background: var(--ig-bg); border: 1px solid var(--ig-border); padding: 0.95rem; border-radius: 13px; }
 
-    /* Solid Modal & DM Overlay (NO transparency bleed) */
+    /* Solid Modal & DM Overlay */
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(2, 6, 23, 0.78) !important;
-      backdrop-filter: blur(6px); z-index: 9999 !important;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px); z-index: 9999;
       justify-content: center; align-items: center; padding: 1rem;
     }
     .modal-box {
-      background: var(--ig-surface) !important; color: var(--ig-text) !important;
+      background: var(--ig-surface); color: var(--ig-text);
       border: 1px solid var(--ig-border); border-radius: 18px;
       max-width: 480px; width: 100%; padding: 1.35rem; position: relative;
-      max-height: 90vh; overflow-y: auto; opacity: 1 !important;
+      max-height: 90vh; overflow-y: auto; opacity: 1;
     }
-    .modal-overlay.r24-full { padding: 0 !important; align-items: stretch !important; justify-content: center !important; }
+    .modal-overlay.r24-full { padding: 0; align-items: stretch; justify-content: center; }
     .modal-overlay.r24-full .modal-box {
-      width: 100vw !important; max-width: 1040px !important; height: 100dvh !important; max-height: 100dvh !important;
-      border-radius: 0 !important; margin: 0 !important; display: flex !important; flex-direction: column !important;
-      background: var(--dm-wall) !important;
+      width: 100vw; max-width: 1040px; height: 100dvh; max-height: 100dvh;
+      border-radius: 0; margin: 0; display: flex; flex-direction: column;
+      background: var(--dm-wall);
     }
     .modal-overlay.r24-full .modal-box > div:first-child,
     .modal-overlay.r24-full .modal-box [class*="header"],
     .modal-overlay.r24-full .modal-box [class*="sidebar"] {
-      background: var(--ig-surface) !important;
+      background: var(--ig-surface);
     }
     @media (min-width: 900px) {
-      .modal-overlay.r24-full { padding: 16px !important; align-items: center !important; }
-      .modal-overlay.r24-full .modal-box { height: 92dvh !important; border-radius: 18px !important; }
+      .modal-overlay.r24-full { padding: 16px; align-items: center; }
+      .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
     }
 
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
@@ -210,7 +215,6 @@
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.58rem; border: 1px solid var(--ig-border); border-radius: 10px; font-family: inherit; background: var(--ig-bg); color: var(--ig-text); }
     .google-btn { width: 100%; background: #fff; color: #111; border: 1px solid #CBD5E1; padding: 0.62rem; border-radius: 10px; font-weight: 600; cursor: pointer; margin-bottom: 0.85rem; }
 
-    /* Theme / Profile Wallpaper Swatches */
     .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .swatch-btn {
       padding: 6px 12px; border-radius: 999px; border: 1px solid var(--ig-border);
@@ -218,23 +222,22 @@
     }
     .swatch-btn.active { background: var(--ig-accent); color: #fff; border-color: var(--ig-accent); }
 
-    /* Floating AI Tutor */
     .r24-ai-fab {
-      position: fixed !important; bottom: 72px !important; right: 16px !important; z-index: 250 !important;
-      width: 50px !important; height: 50px !important; border-radius: 999px !important;
-      background: var(--ig-accent) !important; color: #fff !important; border: none !important;
-      box-shadow: 0 12px 26px rgba(29, 59, 139, 0.35) !important;
-      display: inline-flex !important; align-items: center !important; justify-content: center !important;
-      font-size: 20px !important; cursor: pointer !important; animation: aiFloat 3s ease-in-out infinite;
+      position: fixed; bottom: 72px; right: 16px; z-index: 250;
+      width: 50px; height: 50px; border-radius: 999px;
+      background: var(--ig-accent); color: #fff; border: none;
+      box-shadow: 0 12px 26px rgba(29, 59, 139, 0.35);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 20px; cursor: pointer; animation: aiFloat 3s ease-in-out infinite;
     }
     @keyframes aiFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-    @media (min-width: 900px) { .r24-ai-fab { bottom: 24px !important; right: 24px !important; } }
+    @media (min-width: 900px) { .r24-ai-fab { bottom: 24px; right: 24px; } }
   </style>
 </head>
 <body data-theme="paper" data-profile-bg="default">
   <header>
     <div class="header-inner">
-      <a href="#" class="brand-wrap" onclick="switchView('books'); return false;" title="Read24x7">
+      <a href="#books-section" class="brand-wrap" onclick="switchView('books'); return false;" title="Read24x7">
         <div class="brand-mark">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
@@ -244,7 +247,7 @@
       </a>
 
       <nav id="mainNav">
-        <button type="button" class="icon-btn" data-slot="theme" onclick="cycleTheme()" title="Theme">🎨</button>
+        <button type="button" class="icon-btn" data-slot="theme" data-r24-sym-done="1" onclick="cycleTheme()" title="Theme">🎨</button>
         <span id="navControls"></span>
       </nav>
     </div>
@@ -407,43 +410,60 @@
         ['profile', 'profile', '◉'], ['logout', 'logout', '⎋'], ['login', 'profile', '↪']
       ];
 
+      let timer = null;
       const syncRail = () => {
-        document.querySelectorAll('header nav > button, header nav > a, header #navControls > button, header #navControls > a').forEach(el => {
+        const navRoot = document.querySelector('header nav');
+        if (!navRoot) return;
+
+        navRoot.querySelectorAll('button, a').forEach(el => {
+          if (el.dataset.r24SymDone === '1') return;
           const sig = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
           const hit = slotMap.find(([k]) => sig.includes(k));
-          if (hit) {
-            el.dataset.slot = hit[1];
-            if (!el.querySelector('svg')) el.textContent = hit[2];
-          } else if (!el.textContent.trim() && !el.querySelector('svg')) {
-            el.textContent = '•';
+          if (hit) el.dataset.slot = hit[1];
+          if (!el.querySelector('svg') && el.children.length === 0 && !el.textContent.trim()) {
+            el.textContent = hit ? hit[2] : '•';
           }
+          if (!el.title && sig.trim()) el.title = sig.trim();
+          el.dataset.r24SymDone = '1';
         });
 
-        // Inject quick background switcher inside any profile/account modal once
         document.querySelectorAll('.modal-overlay .modal-box').forEach(box => {
+          if (box.dataset.r24BgDone === '1') return;
           const txt = (box.textContent || '').toLowerCase();
-          if ((txt.includes('profile') || txt.includes('followers')) && !box.querySelector('.r24-profile-bg-bar')) {
+          if (txt.includes('profile') || txt.includes('followers')) {
             const bar = document.createElement('div');
             bar.className = 'r24-profile-bg-bar swatch-row';
             bar.style.marginBottom = '10px';
-            bar.innerHTML = ['default', 'grid', 'sunset', 'mint', 'obsidian']
-              .map(bg => `<button type="button" class="swatch-btn" onclick="setProfileBg('${bg}')">${bg}</button>`).join('');
+            ['default', 'grid', 'sunset', 'mint', 'obsidian'].forEach(bg => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'swatch-btn';
+              b.textContent = bg;
+              b.onclick = () => setProfileBg(bg);
+              bar.appendChild(b);
+            });
             box.prepend(bar);
+            box.dataset.r24BgDone = '1';
           }
         });
 
-        // Floating AI Tutor
-        document.querySelectorAll('body > button, body > a, [id*="tutor" i], [class*="tutor" i]').forEach(el => {
-          if (el.closest('.modal-overlay, header')) return;
-          const sig = `${el.id || ''} ${el.className || ''} ${el.textContent || ''}`.toLowerCase();
-          if (sig.includes('tutor') || sig.includes('ai')) {
-            el.classList.add('r24-ai-fab');
-            el.textContent = '✦';
-          }
+        document.querySelectorAll('[id*="tutor" i], [class*="tutor" i]').forEach(el => {
+          if (el.closest('.modal-overlay, header') || el.dataset.r24FabDone === '1') return;
+          el.classList.add('r24-ai-fab');
+          el.dataset.r24FabDone = '1';
         });
       };
 
-      new MutationObserver(syncRail).observe(document.documentElement, { childList: true, subtree: true });
+      const scheduleSync = () => {
+        clearTimeout(timer);
+        timer = setTimeout(syncRail, 60);
+      };
+
+      const navTarget = document.getElementById('navControls') || document.getElementById('mainNav');
+      if (navTarget) {
+        new MutationObserver(scheduleSync).observe(navTarget, { childList: true, subtree: true });
+      }
+      new MutationObserver(scheduleSync).observe(document.getElementById('modalsRoot') || document.body, { childList: true, subtree: true });
       syncRail();
     })();
   </script>
@@ -460,9 +480,14 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       const deferredPrompt = e;
+      if (document.getElementById('r24InstallFab')) return;
       const btn = document.createElement('button');
-      btn.className = 'icon-btn'; btn.title = 'Install'; btn.textContent = '⬇';
-      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:250;background:var(--ig-accent)!important;color:#fff!important;border:none!important;';
+      btn.id = 'r24InstallFab';
+      btn.type = 'button';
+      btn.className = 'icon-btn';
+      btn.title = 'Install';
+      btn.textContent = '⬇';
+      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:250;background:var(--ig-accent);color:#fff;border:none;';
       btn.onclick = async () => { btn.remove(); deferredPrompt.prompt(); await deferredPrompt.userChoice; };
       document.body.appendChild(btn);
     });

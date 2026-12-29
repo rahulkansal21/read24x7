@@ -196,6 +196,7 @@
       background: #FFFFFF; color: #18181B; font-weight: 700; font-size: 0.9rem; cursor: pointer;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     }
+    .btn-google:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .info-section { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.3rem; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
@@ -580,9 +581,9 @@
     function getSessionUser() {
       try {
         const raw = localStorage.getItem('r24_session_user');
-        return raw ? JSON.parse(raw) : (window.R24Social?.currentUser || null);
+        return raw ? JSON.parse(raw) : (window.R24Social?.auth?.currentUser || null);
       } catch {
-        return window.R24Social?.currentUser || null;
+        return window.R24Social?.auth?.currentUser || null;
       }
     }
 
@@ -595,7 +596,7 @@
       const user = {
         uid: firebaseUser.uid || prev.uid || '',
         email: firebaseUser.email || prev.email || '',
-        name: firebaseUser.displayName || prev.name || 'Reader',
+        name: firebaseUser.displayName || prev.name || (firebaseUser.email ? firebaseUser.email.split('@')[0] : 'Reader'),
         photoURL: firebaseUser.photoURL || prev.photoURL || '',
         bio: prev.bio || 'SSC & Railway aspirant • Daily revision notes'
       };
@@ -695,7 +696,7 @@
       localStorage.removeItem('r24_session_user');
       try {
         if (typeof window.R24Social?.logout === 'function') await window.R24Social.logout();
-        if (typeof window.R24Auth?.signOut === 'function') await window.R24Auth.signOut();
+        else if (typeof window.R24Auth?.signOut === 'function') await window.R24Auth.signOut();
       } catch {}
       window.dispatchEvent(new CustomEvent('r24:google-logout-request'));
       closeProfileModal();
@@ -732,62 +733,62 @@
     }
 
     function openLoginModal() {
-      document.getElementById('r24LoginStatus').textContent = '';
+      const statusEl = document.getElementById('r24LoginStatus');
+      const btn = document.getElementById('r24GoogleBtn');
+      if (statusEl) statusEl.textContent = '';
+      if (btn) btn.disabled = false;
       document.getElementById('r24LoginModal').style.display = 'flex';
     }
     function closeLoginModal() {
+      const btn = document.getElementById('r24GoogleBtn');
+      if (btn) btn.disabled = false;
       document.getElementById('r24LoginModal').style.display = 'none';
     }
 
     let googleAuthHandled = false;
-    window.addEventListener('r24:google-login-done', () => { googleAuthHandled = true; });
+    window.addEventListener('r24:google-login-done', () => {
+      googleAuthHandled = true;
+      const user = getSessionUser();
+      if (user) {
+        closeLoginModal();
+        openProfileModal();
+      }
+    });
 
     async function loginWithGoogleFirebase() {
       const statusEl = document.getElementById('r24LoginStatus');
+      const btn = document.getElementById('r24GoogleBtn');
       googleAuthHandled = false;
-      statusEl.textContent = 'Connecting Google Auth...';
+      if (btn) btn.disabled = true;
+      statusEl.textContent = 'Opening Google popup...';
 
       try {
-        const candidates = [
-          window.R24Social?.loginWithGoogle,
-          window.R24Social?.signInWithGoogle,
-          window.R24Auth?.signInWithGoogle,
-          window.R24Auth?.loginWithGoogle
-        ].filter(fn => typeof fn === 'function');
-
-        for (const fn of candidates) {
+        const fn = window.R24Auth?.signInWithGoogle || window.R24Social?.loginWithGoogle;
+        if (typeof fn === 'function') {
           const res = await fn();
-          const u = res?.user || res;
+          const u = res?.user || res || window.R24Social?.auth?.currentUser;
           if (u && (u.email || u.uid)) {
             googleAuthHandled = true;
-            return window.r24SyncAuthUser(u, true);
+            window.r24SyncAuthUser(u, true);
+            return;
           }
-        }
-
-        // Also try clicking any hidden/existing Google sign-in button rendered by modules
-        const modGoogleBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
-          if (el.closest('#r24LoginModal')) return false;
-          const txt = (el.textContent || el.title || el.getAttribute('aria-label') || '').toLowerCase();
-          return txt.includes('google') && (txt.includes('sign') || txt.includes('login') || txt.includes('continue'));
-        });
-        if (modGoogleBtn) {
-          modGoogleBtn.click();
-          return;
         }
 
         window.dispatchEvent(new CustomEvent('r24:google-login-request', {
           detail: { onSuccess: (u) => { googleAuthHandled = true; window.r24SyncAuthUser(u, true); } }
         }));
       } catch (err) {
-        statusEl.textContent = err?.message || 'Google sign-in failed.';
+        statusEl.textContent = err?.message || 'Google popup closed or blocked. Try again.';
         return;
+      } finally {
+        if (btn) btn.disabled = false;
       }
 
       setTimeout(() => {
         if (!googleAuthHandled && !getSessionUser()) {
-          statusEl.textContent = 'Firebase Google handler not exposed by module scripts. Add signInWithPopup(auth, googleProvider) in social.js or call window.r24SyncAuthUser(user, true).';
+          statusEl.textContent = 'Popup completed without session sync. Make sure updated social.js is deployed.';
         }
-      }, 1800);
+      }, 3000);
     }
 
     function openCreateGroupFallback() {

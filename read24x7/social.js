@@ -3,7 +3,13 @@ const avatarUrl = atob("aHR0cHM6Ly9hcGkuZGljZWJlYXIuY29tLzcueC9pbml0aWFscy9zdmc/
 const SITE_ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
 
 const { initializeApp, getApp, getApps } = await import(base + "firebase-app.js");
-const { getAuth, onAuthStateChanged } = await import(base + "firebase-auth.js");
+const {
+  getAuth,
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut
+} = await import(base + "firebase-auth.js");
 const {
   getFirestore,
   collection,
@@ -47,6 +53,8 @@ const canWrite = (key, gapMs = 2500) =>
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 const READ_STORAGE_KEY = 'r24_dm_last_read_v1';
 const unreadListeners = new Set();
@@ -83,6 +91,57 @@ function notifyUnreadListeners() {
   });
 }
 
+let googleLoginPromise = null;
+
+async function signInWithGoogleFirebase(openDash = true) {
+  if (googleLoginPromise) return googleLoginPromise;
+  googleLoginPromise = (async () => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const user = cred?.user || auth.currentUser;
+      window.dispatchEvent(new Event('r24:google-login-done'));
+      if (user) {
+        try {
+          await setDoc(doc(db, "users", user.uid), {
+            uid: user.uid,
+            email: user.email || '',
+            displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'Reader'),
+            photoURL: user.photoURL || '',
+            lastLoginAt: Date.now()
+          }, { merge: true });
+        } catch (profileErr) {
+          console.warn("User doc sync skipped:", profileErr?.code || profileErr);
+        }
+        window.r24SyncAuthUser?.(user, openDash);
+      }
+      return cred;
+    } catch (err) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user') {
+        throw new Error('Google popup band ho gaya. Dobara try karein.');
+      }
+      if (code === 'auth/popup-blocked') {
+        throw new Error('Browser ne Google popup block kiya hai. Popups allow karein.');
+      }
+      if (code === 'auth/cancelled-popup-request') {
+        throw new Error('Pehle se ek Google login request chal rahi hai.');
+      }
+      throw err;
+    } finally {
+      googleLoginPromise = null;
+    }
+  })();
+  return googleLoginPromise;
+}
+
+async function signOutGoogleFirebase() {
+  try {
+    await signOut(auth);
+  } finally {
+    window.r24SyncAuthUser?.(null, false);
+  }
+}
+
 window.R24Social = {
   auth,
   db,
@@ -98,8 +157,31 @@ window.R24Social = {
   chatUnsub: null,
   activeThreadUnsub: null,
   submissionsUnsub: null,
-  pendingFile: null
+  pendingFile: null,
+  loginWithGoogle: () => signInWithGoogleFirebase(true),
+  logout: () => signOutGoogleFirebase()
 };
+
+window.R24Auth = {
+  signInWithGoogle: () => signInWithGoogleFirebase(true),
+  signOut: () => signOutGoogleFirebase()
+};
+
+window.addEventListener('r24:google-login-request', async (e) => {
+  const onSuccess = e?.detail?.onSuccess;
+  const statusEl = document.getElementById('r24LoginStatus');
+  try {
+    const cred = await signInWithGoogleFirebase(true);
+    const user = cred?.user || auth.currentUser;
+    if (user && typeof onSuccess === 'function') onSuccess(user);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = err?.message || 'Google sign-in failed.';
+  }
+});
+
+window.addEventListener('r24:google-logout-request', () => {
+  signOutGoogleFirebase().catch(() => {});
+});
 
 window.R24Social.isSiteAdmin = (u) =>
   Boolean(u && u.email && u.email.toLowerCase() === SITE_ADMIN_EMAIL.toLowerCase());
@@ -708,6 +790,8 @@ onAuthStateChanged(auth, (user) => {
   ensureMessengerBadge();
   startSubmissionsListener(user);
   if (user) {
+    window.dispatchEvent(new Event('r24:google-login-done'));
+    window.r24SyncAuthUser?.(user, false);
     window.R24Social.sync();
     const initialMatch = window.location.pathname.match(/^\/u\/([^/]+)/);
     if (initialMatch?.[1]) {
@@ -717,6 +801,7 @@ onAuthStateChanged(auth, (user) => {
       Notification.requestPermission().catch(() => {});
     }
   } else {
+    window.r24SyncAuthUser?.(null, false);
     if (window.R24Social.chatUnsub) {
       window.R24Social.chatUnsub();
       window.R24Social.chatUnsub = null;

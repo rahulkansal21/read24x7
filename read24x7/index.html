@@ -87,7 +87,7 @@
     @keyframes paneIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .pane-anim { animation: paneIn 0.2s ease-out both; }
 
-    /* Top Header (single row, icons only) */
+    /* Top Header (single row, no dock duplicates on mobile) */
     header {
       position: sticky; top: 0; z-index: 120; height: 56px;
       background: var(--ig-surface); border-bottom: 1px solid var(--ig-border);
@@ -118,6 +118,11 @@
       font-size: 15px !important; line-height: 1 !important; overflow: hidden;
     }
     header nav svg, header #navControls svg, .icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    /* Hide dock-duplicated utility buttons in mobile header */
+    @media (max-width: 899px) {
+      header [data-dock-dup="1"] { display: none !important; }
+    }
 
     @media (min-width: 900px) {
       body { padding-left: 76px; padding-bottom: 0; }
@@ -209,7 +214,7 @@
     }
     @media (min-width: 900px) { .r24-ai-fab { bottom: 24px; right: 24px; } }
 
-    /* IG/Snap DM Isolation + Separate Search / Tabs / Users Stack */
+    /* IG/Snap DM Isolation */
     html.r24-direct-active header,
     html.r24-direct-active main,
     html.r24-direct-active .mobile-dock,
@@ -361,7 +366,7 @@
     <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" title="Quotes">❝</button>
     <button type="button" class="dock-btn" data-dock="dm" onclick="triggerHeaderAction(['mess','dm','chat'])" title="DM">✈</button>
     <button type="button" class="dock-btn" data-dock="alerts" onclick="triggerHeaderAction(['status','notif','alert'])" title="Alerts">🔔</button>
-    <button type="button" class="dock-btn" data-dock="profile" onclick="triggerHeaderAction(['profile','account','login'])" title="Profile">◉</button>
+    <button type="button" class="dock-btn" data-dock="profile" onclick="openProfileAction()" title="Profile">◉</button>
   </div>
 
   <div id="modalsRoot"></div>
@@ -394,7 +399,16 @@
     setTheme(localStorage.getItem('r24_theme') || 'paper');
     setProfileBg(localStorage.getItem('r24_profile_bg') || 'default');
 
+    function hideDirectLock() {
+      document.querySelectorAll('.r24-ig-dm-lock').forEach(el => {
+        el.style.display = 'none';
+        el.classList.remove('r24-ig-dm-lock');
+      });
+      document.documentElement.classList.remove('r24-direct-active');
+    }
+
     function switchView(view) {
+      hideDirectLock();
       document.querySelectorAll('.dock-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
       document.querySelectorAll('[data-pane]').forEach(el => {
         const show = el.dataset.pane.split(' ').includes(view);
@@ -408,13 +422,28 @@
       const btn = document.querySelector('[data-bcat="' + subj + '"]');
       if (btn) btn.click();
     }
-    function triggerHeaderAction(keys) {
+    function findHeaderActionBtn(keys) {
       const btns = Array.from(document.querySelectorAll('header nav button, header nav a, header #navControls button, header #navControls a'));
-      const match = btns.find(el => {
+      return btns.find(el => {
         const s = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
         return keys.some(k => s.includes(k));
       });
+    }
+    function triggerHeaderAction(keys) {
+      const match = findHeaderActionBtn(keys);
       if (match) match.click();
+    }
+    function openProfileAction() {
+      hideDirectLock();
+      const match = findHeaderActionBtn(['profile', 'account', 'login', 'user']);
+      if (match) {
+        match.click();
+        return;
+      }
+      const api = window.R24Social || window.R24InstaShell;
+      if (typeof api?.openProfile === 'function') return api.openProfile();
+      if (typeof api?.openAuth === 'function') return api.openAuth();
+      switchView('about');
     }
     function triggerSupportCall(withVideo) {
       const social = window.R24Social;
@@ -435,21 +464,23 @@
 
     (() => {
       const symbolMap = [
-        ['mess', '✈'], ['dm', '✈'], ['chat', '✈'],
-        ['status', '🔔'], ['notif', '🔔'], ['alert', '🔔'],
-        ['save', '🔖'], ['bookmark', '🔖'],
-        ['exam', '🏛'], ['govt', '🏛'],
-        ['leader', '🏆'], ['rank', '🏆'],
-        ['add', '＋'], ['upload', '＋'],
-        ['profile', '◉'], ['logout', '⎋'], ['login', '↪']
+        ['mess', '✈', true], ['dm', '✈', true], ['chat', '✈', true],
+        ['status', '🔔', true], ['notif', '🔔', true], ['alert', '🔔', true],
+        ['profile', '◉', true], ['account', '◉', true], ['login', '◉', true],
+        ['save', '🔖', false], ['bookmark', '🔖', false],
+        ['exam', '🏛', false], ['govt', '🏛', false],
+        ['leader', '🏆', false], ['rank', '🏆', false],
+        ['add', '＋', false], ['upload', '＋', false],
+        ['logout', '⎋', false]
       ];
 
       const syncHeaderIcons = () => {
         document.querySelectorAll('header nav button, header nav a, header #navControls button, header #navControls a').forEach(el => {
-          if (el.dataset.r24IconDone === '1') return;
-          if (el.querySelector('svg')) { el.dataset.r24IconDone = '1'; return; }
           const s = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
           const hit = symbolMap.find(([k]) => s.includes(k));
+          if (hit && hit[2]) el.dataset.dockDup = '1';
+          if (el.dataset.r24IconDone === '1') return;
+          if (el.querySelector('svg')) { el.dataset.r24IconDone = '1'; return; }
           if (hit) {
             if (!el.title && el.textContent.trim()) el.title = el.textContent.trim();
             el.textContent = hit[1];
@@ -487,6 +518,31 @@
           document.documentElement.classList.remove('r24-direct-active');
         }
       };
+
+      // Capture-phase fallback for Home & Profile inside DM
+      document.addEventListener('click', (e) => {
+        const lockRoot = e.target.closest('.r24-ig-dm-lock');
+        if (!lockRoot) return;
+        const btn = e.target.closest('button, a');
+        if (!btn) return;
+        const label = (btn.textContent || btn.title || btn.getAttribute('aria-label') || '').toLowerCase();
+
+        if (label.includes('home') || label.includes('back')) {
+          setTimeout(() => {
+            if (document.documentElement.classList.contains('r24-direct-active')) {
+              switchView('books');
+            }
+          }, 120);
+        } else if (label.includes('profile') || label.includes('account')) {
+          setTimeout(() => {
+            const profileModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => {
+              const d = getComputedStyle(m).display;
+              return (d === 'flex' || d === 'block') && !m.classList.contains('r24-ig-dm-lock');
+            });
+            if (!profileModalOpen) openProfileAction();
+          }, 120);
+        }
+      }, true);
 
       let t = null;
       const sched = () => {

@@ -15,10 +15,6 @@
   <meta name="author" content="Read24x7" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://read24x7.vercel.app" />
-  <meta property="og:title" content="Read24x7 — Daily Bilingual Study Notes, Quizzes & Book Library" />
-  <meta property="og:description" content="Free daily revision PDFs, 10-question practice quizzes, and curated quotes for SSC, Railway & State Exams." />
-  <meta property="og:url" content="https://read24x7.vercel.app" />
-  <meta property="og:type" content="website" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -53,7 +49,7 @@
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       line-height: 1.55;
       overflow-x: hidden;
-      padding-bottom: 68px;
+      padding-bottom: 72px;
       transition: background 0.2s, color 0.2s;
     }
 
@@ -61,10 +57,10 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .pane-anim { animation: paneIn 0.24s ease-out both; }
+    .pane-anim { animation: paneIn 0.22s ease-out both; }
     .tab-pane.hidden { display: none !important; }
 
-    /* Top Bar (Mobile & Compact) */
+    /* Top Bar */
     header {
       position: sticky; top: 0; z-index: 120;
       height: 56px;
@@ -82,60 +78,39 @@
       background: var(--ig-text); color: var(--ig-bg);
       display: grid; place-items: center;
     }
-    .brand-title { font-size: 1.12rem; font-weight: 800; color: var(--ig-text); letter-spacing: -0.02em; }
+    .brand-title { font-size: 1.08rem; font-weight: 800; color: var(--ig-text); letter-spacing: -0.02em; }
     .brand-dot { color: var(--ig-red); }
 
+    /* Scoped ONLY to header nav so modals/sheets are never broken */
     header nav,
-    #mainNav,
-    #navControls {
+    header #navControls {
       display: flex; align-items: center; gap: 6px;
       flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-      max-width: calc(100vw - 142px);
+      max-width: calc(100vw - 148px);
     }
     header nav::-webkit-scrollbar,
-    #navControls::-webkit-scrollbar { display: none; }
+    header #navControls::-webkit-scrollbar { display: none; }
 
-    /* Lock ALL header/JS buttons to symbol-size squares */
-    header nav button,
-    header nav a,
-    #navControls button,
-    #navControls a,
-    .icon-btn,
-    .r24-sym-btn {
+    header nav > button,
+    header nav > a,
+    header #navControls > button,
+    header #navControls > a,
+    .icon-btn {
       position: relative;
       width: 36px !important; height: 36px !important;
       min-width: 36px !important; max-width: 36px !important;
       padding: 0 !important; border-radius: 10px !important;
       background: var(--ig-surface) !important; color: var(--ig-text) !important;
       border: 1px solid var(--ig-border) !important;
-      font-size: 0 !important; line-height: 0 !important;
       display: inline-flex !important; align-items: center !important; justify-content: center !important;
       flex-shrink: 0 !important; cursor: pointer; text-decoration: none; box-shadow: none !important;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      font-size: 15px !important; line-height: 1 !important;
     }
-    header nav button:hover,
-    header nav a:hover,
-    #navControls button:hover,
-    #navControls a:hover,
-    .icon-btn:hover,
-    .r24-sym-btn:hover {
-      transform: translateY(-1px);
-      border-color: var(--ig-text) !important;
-    }
-    header nav svg, #navControls svg, .icon-btn svg, .r24-sym-btn svg {
-      width: 18px !important; height: 18px !important; stroke-width: 2; font-size: initial !important;
+    header nav svg, header #navControls svg, .icon-btn svg {
+      width: 18px !important; height: 18px !important; stroke-width: 2;
     }
 
-    /* Known action symbols */
-    #openIgMessengerBtn::before { content: "✈"; font-size: 15px; line-height: 1; }
-    #r24MsgStatusBtn::before { content: "♡"; font-size: 16px; line-height: 1; }
-    [data-action*="exam" i]::before, [id*="exam" i]::before { content: "🏛"; font-size: 14px; line-height: 1; }
-    [data-action*="leader" i]::before, [id*="leader" i]::before { content: "🏆"; font-size: 14px; line-height: 1; }
-    [data-action*="save" i]::before, [id*="save" i]::before { content: "🔖"; font-size: 14px; line-height: 1; }
-    [data-action*="add" i]::before, [id*="add" i]::before { content: "＋"; font-size: 18px; line-height: 1; }
-    [data-action*="logout" i]::before, [id*="logout" i]::before { content: "⎋"; font-size: 15px; line-height: 1; }
-
-    /* Desktop Instagram Left Rail */
+    /* Desktop Left Rail */
     @media (min-width: 900px) {
       body { padding-left: 76px !important; padding-bottom: 0 !important; }
       .mobile-dock, .view-tabs { display: none !important; }
@@ -149,12 +124,12 @@
         padding: 16px 10px !important; gap: 14px !important; overflow: visible !important;
       }
       .brand-title, .brand-dot { display: none; }
-      header nav, #mainNav, #navControls {
+      header nav, header #navControls {
         flex-direction: column !important; max-width: 100% !important; overflow: visible !important;
       }
     }
 
-    /* Mobile Bottom Instagram Dock */
+    /* Mobile Bottom Dock */
     .mobile-dock {
       display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
       height: 56px; background: var(--ig-bg); border-top: 1px solid var(--ig-border);
@@ -165,15 +140,13 @@
       width: 44px; height: 44px; border: none; border-radius: 12px;
       background: transparent; color: var(--ig-text); font-size: 1.15rem;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-      transition: transform 0.16s ease, background 0.16s ease;
     }
     .dock-btn.active { background: var(--ig-subtle); transform: scale(1.06); }
 
-    .container { max-width: 1080px; margin: 0 auto; padding: 1.2rem 1rem 2rem; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 1.15rem 1rem 2rem; }
 
-    /* Centered Icon Tabs (Tablet/Small Desktop) */
     .view-tabs {
-      display: flex; gap: 6px; padding: 6px; margin: 0 auto 1.25rem; max-width: 340px;
+      display: flex; gap: 6px; padding: 6px; margin: 0 auto 1.2rem; max-width: 340px;
       background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px;
     }
     .view-tab {
@@ -184,8 +157,7 @@
     .view-tab.active { background: var(--ig-text); color: var(--ig-bg); }
     .view-tab svg { width: 19px; height: 19px; stroke-width: 2; }
 
-    /* Search */
-    .search-box { max-width: 620px; margin: 0 auto 1.2rem; }
+    .search-box { max-width: 620px; margin: 0 auto 1.15rem; }
     .search-box input {
       width: 100%; padding: 0.78rem 1rem; border-radius: 14px;
       border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text);
@@ -193,8 +165,7 @@
     }
     .search-box input:focus { border-color: var(--ig-accent); }
 
-    /* Subjects */
-    .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.35rem; }
+    .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.3rem; }
     .sub-tile {
       background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px;
       padding: 0.9rem; cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
@@ -203,10 +174,9 @@
     .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
     .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
-    /* Admin Queue: hidden when empty */
     #adminPanel {
       display: none; background: var(--ig-surface); border: 1px solid #F59E0B;
-      border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.2rem;
+      border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.15rem;
     }
     #adminPanel:has(#pendingList:empty) { display: none !important; }
     .pending-item {
@@ -214,9 +184,8 @@
       margin-top: 0.55rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
     }
 
-    /* Sections & Cards */
-    .section-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.95rem; }
-    h2 { font-size: 1.18rem; font-weight: 700; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+    h2 { font-size: 1.15rem; font-weight: 700; }
     .filters { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .filter-btn {
       background: var(--ig-surface); border: 1px solid var(--ig-border); color: var(--ig-muted);
@@ -228,9 +197,7 @@
     .quote-card, .book-card {
       background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px;
       padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between;
-      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .quote-card:hover, .book-card:hover { transform: translateY(-2px); border-color: var(--ig-muted); }
     .quote-text { font-family: 'Lora', serif; font-size: 0.96rem; font-style: italic; margin-bottom: 0.9rem; }
     .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ig-border); padding-top: 0.6rem; font-size: 0.78rem; color: var(--ig-muted); }
 
@@ -253,15 +220,14 @@
       padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
     }
 
-    /* Info Sections */
     .info-section { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.3rem; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
     .info-tile { background: var(--ig-bg); border: 1px solid var(--ig-border); padding: 0.95rem; border-radius: 13px; }
     .info-tile h4 { font-size: 0.88rem; margin-bottom: 0.3rem; }
     .info-tile p { font-size: 0.8rem; color: var(--ig-muted); }
 
-    /* Modals & Full-screen Sheets */
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
+    /* Modals & Full-screen Sheets (isolated from header rules) */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(4px); z-index: 999; justify-content: center; align-items: center; padding: 1rem; }
     .modal-box { background: var(--ig-bg); color: var(--ig-text); border: 1px solid var(--ig-border); border-radius: 18px; max-width: 480px; width: 100%; padding: 1.35rem; position: relative; max-height: 90vh; overflow-y: auto; }
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
     .form-group { margin-bottom: 0.85rem; }
@@ -276,16 +242,32 @@
       .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
     }
 
-    /* Floating AI Tutor as clean symbol circle */
-    [id*="tutor" i], [class*="tutor" i] {
-      bottom: 68px !important; right: 14px !important;
-      width: 46px !important; height: 46px !important;
-      border-radius: 999px !important; padding: 0 !important; font-size: 0 !important;
-      background: var(--ig-text) !important; color: var(--ig-bg) !important;
+    /* Clean Floating AI Tutor */
+    .r24-ai-fab {
+      position: fixed !important;
+      bottom: 72px !important;
+      right: 16px !important;
+      z-index: 170 !important;
+      width: 50px !important;
+      height: 50px !important;
+      border-radius: 999px !important;
+      background: var(--ig-text) !important;
+      color: var(--ig-bg) !important;
+      border: 1px solid var(--ig-border) !important;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 20px !important;
+      cursor: pointer !important;
+      animation: aiFloat 3s ease-in-out infinite;
     }
-    [id*="tutor" i]::after, [class*="tutor" i]::after { content: "✦"; font-size: 19px; line-height: 1; }
+    @keyframes aiFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
     @media (min-width: 900px) {
-      [id*="tutor" i], [class*="tutor" i] { bottom: 20px !important; right: 20px !important; }
+      .r24-ai-fab { bottom: 24px !important; right: 24px !important; }
     }
   </style>
 </head>
@@ -303,9 +285,7 @@
       </a>
 
       <nav id="mainNav">
-        <button type="button" class="icon-btn" onclick="document.body.classList.toggle('dark-mode')" title="Theme" aria-label="Theme">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
+        <button type="button" class="icon-btn" onclick="document.body.classList.toggle('dark-mode')" title="Theme" aria-label="Theme">☾</button>
         <span id="navControls"></span>
       </nav>
     </div>
@@ -367,20 +347,20 @@
       <div class="info-grid">
         <div class="info-tile">
           <h4>Email</h4>
-          <a href="mailto:rahulkansal4956@gmail.com?subject=Read24x7%20Support" class="icon-btn" title="Email" aria-label="Email">✉</a>
+          <a href="mailto:rahulkansal4956@gmail.com?subject=Read24x7%20Support" class="icon-btn" title="Email">✉</a>
         </div>
         <div class="info-tile">
           <h4>Calls</h4>
           <div style="display:flex;gap:8px;">
-            <button type="button" class="icon-btn" onclick="triggerSupportCall(false)" title="Audio Call" aria-label="Audio Call">📞</button>
-            <button type="button" class="icon-btn" onclick="triggerSupportCall(true)" title="Video Call" aria-label="Video Call">🎥</button>
+            <button type="button" class="icon-btn" onclick="triggerSupportCall(false)" title="Audio Call">📞</button>
+            <button type="button" class="icon-btn" onclick="triggerSupportCall(true)" title="Video Call">🎥</button>
           </div>
         </div>
         <div class="info-tile">
           <h4>Policies</h4>
           <div style="display:flex;gap:8px;">
-            <button type="button" class="icon-btn" onclick="openPolicy('guidelines')" title="Rules" aria-label="Rules">📋</button>
-            <button type="button" class="icon-btn" onclick="openPolicy('privacy')" title="Privacy" aria-label="Privacy">🔒</button>
+            <button type="button" class="icon-btn" onclick="openPolicy('guidelines')" title="Rules">📋</button>
+            <button type="button" class="icon-btn" onclick="openPolicy('privacy')" title="Privacy">🔒</button>
           </div>
         </div>
       </div>
@@ -388,10 +368,10 @@
   </main>
 
   <div class="mobile-dock" role="tablist">
-    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" title="PDFs" aria-label="PDFs">📚</button>
-    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" title="Quotes" aria-label="Quotes">❝</button>
-    <button type="button" class="dock-btn" data-view="about" onclick="switchView('about')" title="About" aria-label="About">ℹ</button>
-    <button type="button" class="dock-btn" data-view="support" onclick="switchView('support')" title="Support" aria-label="Support">🎧</button>
+    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" aria-label="PDFs">📚</button>
+    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" aria-label="Quotes">❝</button>
+    <button type="button" class="dock-btn" data-view="about" onclick="switchView('about')" aria-label="About">ℹ</button>
+    <button type="button" class="dock-btn" data-view="support" onclick="switchView('support')" aria-label="Support">🎧</button>
   </div>
 
   <div id="modalsRoot"></div>
@@ -436,26 +416,43 @@
     }
 
     (() => {
-      const map = [
-        ['exam', '🏛'], ['leader', '🏆'], ['save', '🔖'], ['add', '＋'],
-        ['logout', '⎋'], ['bot', '✦'], ['msg', '✈'], ['status', '♡']
+      const rules = [
+        ['mess', '✈'], ['dm', '✈'], ['chat', '✈'],
+        ['status', '♡'], ['notif', '♡'], ['activity', '♡'],
+        ['exam', '🏛'], ['govt', '🏛'],
+        ['leader', '🏆'], ['rank', '🏆'],
+        ['save', '🔖'], ['bookmark', '🔖'],
+        ['add', '＋'], ['create', '＋'], ['upload', '＋'],
+        ['logout', '⎋'], ['sign out', '⎋'],
+        ['login', '↪'], ['profile', '◉']
       ];
-      const applySymbols = () => {
-        document.querySelectorAll('header nav button, header nav a, #navControls button, #navControls a').forEach(el => {
-          if (el.dataset.symDone) return;
-          const label = (el.textContent || el.title || el.getAttribute('aria-label') || '').trim().toLowerCase();
-          if (!label) return;
-          el.title = label;
-          const hit = map.find(([k]) => label.includes(k));
-          if (hit && !el.querySelector('svg')) {
-            el.textContent = hit[1];
-            el.style.fontSize = '15px';
+
+      const syncHeaderSymbols = () => {
+        document.querySelectorAll('header nav button, header nav a, header #navControls button, header #navControls a').forEach(el => {
+          if (el.querySelector('svg')) return;
+          const sig = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
+          const hit = rules.find(([k]) => sig.includes(k));
+          const sym = hit ? hit[1] : '•';
+          if (el.textContent.trim() !== sym) {
+            el.textContent = sym;
           }
-          el.dataset.symDone = '1';
+          if (!el.title) el.title = sig.trim() || 'Action';
+        });
+
+        // Convert floating AI Tutor into a clean floating FAB without touching modal headers
+        document.querySelectorAll('body > button, body > a, [id*="tutor" i], [class*="tutor" i]').forEach(el => {
+          if (el.closest('.modal-overlay, header')) return;
+          const sig = `${el.id || ''} ${el.className || ''} ${el.textContent || ''}`.toLowerCase();
+          if (sig.includes('tutor') || sig.includes('ai')) {
+            el.classList.add('r24-ai-fab');
+            el.textContent = '✦';
+            el.title = 'AI Tutor';
+          }
         });
       };
-      new MutationObserver(applySymbols).observe(document.documentElement, { childList: true, subtree: true });
-      applySymbols();
+
+      new MutationObserver(syncHeaderSymbols).observe(document.documentElement, { childList: true, subtree: true });
+      syncHeaderSymbols();
     })();
   </script>
 
@@ -474,9 +471,8 @@
       const btn = document.createElement('button');
       btn.className = 'icon-btn';
       btn.title = 'Install';
-      btn.setAttribute('aria-label', 'Install');
       btn.textContent = '⬇';
-      btn.style.cssText = 'position:fixed;bottom:76px;left:14px;z-index:180;background:var(--ig-text);color:var(--ig-bg);border:none;font-size:15px;';
+      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:170;background:var(--ig-text)!important;color:var(--ig-bg)!important;border:none!important;';
       btn.onclick = async () => { btn.remove(); deferredPrompt.prompt(); await deferredPrompt.userChoice; };
       document.body.appendChild(btn);
     });

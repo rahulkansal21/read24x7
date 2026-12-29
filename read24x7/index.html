@@ -116,6 +116,7 @@
       border: 1px solid var(--ig-border); display: inline-flex; align-items: center;
       justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none;
       font-size: 13px !important; line-height: 1 !important; overflow: hidden;
+      white-space: nowrap;
     }
     header nav svg, header #navControls svg, .icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
 
@@ -377,7 +378,6 @@
         <button type="button" class="menu-3bar-btn" onclick="toggleProfileMenu()" title="Menu" aria-label="Menu">☰</button>
       </div>
 
-      <!-- 3-Bar Menu Drawer (Theme, Wallpaper, Support, Edit, Logout) -->
       <div class="menu-3bar-drawer" id="profMenuDrawer">
         <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Theme</div>
         <div class="swatch-row" style="margin-bottom:10px;">
@@ -454,12 +454,11 @@
     </div>
   </div>
 
-  <!-- Upload Note Modal (with PDF/Doc Link + File Attach) -->
+  <!-- Upload Note Modal -->
   <div class="modal-overlay" id="r24UploadModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('r24UploadModal').style.display='none'" aria-label="Close">&times;</button>
       <h3 style="margin-bottom:0.35rem;">Upload Study Note / Doc</h3>
-      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Shows on your Profile grid and in Your Uploaded Notes bar.</p>
       <form onsubmit="submitProfileUpload(event)">
         <div class="form-group">
           <label for="upTitle">Title</label>
@@ -749,14 +748,33 @@
       statusEl.textContent = 'Connecting Google Auth...';
 
       try {
-        if (typeof window.R24Social?.loginWithGoogle === 'function') {
-          const res = await window.R24Social.loginWithGoogle();
-          if (res?.user) { googleAuthHandled = true; return window.r24SyncAuthUser(res.user, true); }
+        const candidates = [
+          window.R24Social?.loginWithGoogle,
+          window.R24Social?.signInWithGoogle,
+          window.R24Auth?.signInWithGoogle,
+          window.R24Auth?.loginWithGoogle
+        ].filter(fn => typeof fn === 'function');
+
+        for (const fn of candidates) {
+          const res = await fn();
+          const u = res?.user || res;
+          if (u && (u.email || u.uid)) {
+            googleAuthHandled = true;
+            return window.r24SyncAuthUser(u, true);
+          }
         }
-        if (typeof window.R24Auth?.signInWithGoogle === 'function') {
-          const res = await window.R24Auth.signInWithGoogle();
-          if (res?.user) { googleAuthHandled = true; return window.r24SyncAuthUser(res.user, true); }
+
+        // Also try clicking any hidden/existing Google sign-in button rendered by modules
+        const modGoogleBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
+          if (el.closest('#r24LoginModal')) return false;
+          const txt = (el.textContent || el.title || el.getAttribute('aria-label') || '').toLowerCase();
+          return txt.includes('google') && (txt.includes('sign') || txt.includes('login') || txt.includes('continue'));
+        });
+        if (modGoogleBtn) {
+          modGoogleBtn.click();
+          return;
         }
+
         window.dispatchEvent(new CustomEvent('r24:google-login-request', {
           detail: { onSuccess: (u) => { googleAuthHandled = true; window.r24SyncAuthUser(u, true); } }
         }));
@@ -767,9 +785,9 @@
 
       setTimeout(() => {
         if (!googleAuthHandled && !getSessionUser()) {
-          statusEl.textContent = 'Firebase Google popup handler not detected in modules. Check Authorized Domains in Firebase Console.';
+          statusEl.textContent = 'Firebase Google handler not exposed by module scripts. Add signInWithPopup(auth, googleProvider) in social.js or call window.r24SyncAuthUser(user, true).';
         }
-      }, 2200);
+      }, 1800);
     }
 
     function openCreateGroupFallback() {
@@ -814,6 +832,41 @@
       document.getElementById('policyBody').innerText = data[type].b;
       document.getElementById('policyModal').style.display = 'flex';
     }
+
+    // Header icon compaction so buttons never overlap/wrap on narrow mobile screens
+    (() => {
+      const symbolMap = [
+        ['mess', '💬', true], ['dm', '💬', true], ['chat', '💬', true],
+        ['status', '🔔', true], ['notif', '🔔', true], ['alert', '🔔', true],
+        ['profile', '👤', true], ['account', '👤', true], ['login', '👤', true], ['sign', '👤', true],
+        ['save', '🔖', false], ['bookmark', '🔖', false],
+        ['exam', '🏛', false], ['govt', '🏛', false],
+        ['leader', '🏆', false], ['rank', '🏆', false],
+        ['group', '👥', false],
+        ['add', '＋', false], ['upload', '＋', false],
+        ['logout', '⎋', false]
+      ];
+      const syncHeaderIcons = () => {
+        document.querySelectorAll('header nav button, header nav a, header #navControls button, header #navControls a').forEach(el => {
+          const s = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
+          const hit = symbolMap.find(([k]) => s.includes(k));
+          if (hit && hit[2]) el.dataset.dockDup = '1';
+          if (el.dataset.r24IconDone === '1') return;
+          if (el.querySelector('svg')) { el.dataset.r24IconDone = '1'; return; }
+          if (hit) {
+            if (!el.title && el.textContent.trim()) el.title = el.textContent.trim();
+            el.textContent = hit[1];
+          }
+          el.dataset.r24IconDone = '1';
+        });
+      };
+      let t = null;
+      new MutationObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(syncHeaderIcons, 50);
+      }).observe(document.body, { childList: true, subtree: true });
+      syncHeaderIcons();
+    })();
 
     renderUploadsViews();
   </script>

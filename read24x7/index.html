@@ -183,7 +183,12 @@
     .btn { background: var(--ig-accent); color: #fff; border: none; padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .btn-secondary { background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border); padding: 0.48rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
     .btn-danger { background: #B91C1C; color: #fff; border: none; padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-    .copy-btn { background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border); padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .btn-google {
+      width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 0.78rem 1rem; border-radius: 12px; border: 1px solid var(--ig-border);
+      background: #FFFFFF; color: #18181B; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
 
     .info-section { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.3rem; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
@@ -205,10 +210,10 @@
     .form-group label { display: block; font-size: 0.79rem; margin-bottom: 0.28rem; font-weight: 600; }
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.62rem 0.75rem; border: 1px solid var(--ig-border); border-radius: 11px; font-family: inherit; background: var(--ig-bg); color: var(--ig-text); }
 
-    /* IG-Style Profile Dashboard + 3-Bar Menu + Reels/Uploads Grid */
     .profile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 0.85rem; border-bottom: 1px solid var(--ig-border); position: relative; }
     .profile-identity { display: flex; align-items: center; gap: 12px; }
-    .profile-avatar { width: 54px; height: 54px; border-radius: 999px; background: var(--ig-accent); color: #fff; font-weight: 800; font-size: 1.2rem; display: grid; place-items: center; flex-shrink: 0; }
+    .profile-avatar { width: 54px; height: 54px; border-radius: 999px; background: var(--ig-accent); color: #fff; font-weight: 800; font-size: 1.2rem; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .menu-3bar-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--ig-border); background: var(--ig-subtle); color: var(--ig-text); font-size: 1.15rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .menu-3bar-drawer {
       display: none; margin-top: 0.75rem; padding: 0.85rem; border-radius: 14px;
@@ -361,14 +366,14 @@
     <button type="button" class="dock-btn" data-dock="alerts" onclick="triggerHeaderAction(['status','notif','alert'])" title="Alerts" aria-label="Alerts">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     </button>
-    <button type="button" class="dock-btn" data-dock="profile" onclick="openProfileAction()" title="Profile / Login" aria-label="Profile">
+    <button type="button" class="dock-btn" data-dock="profile" onclick="openProfileAction()" title="Profile / Google Login" aria-label="Profile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </button>
   </div>
 
   <div id="modalsRoot"></div>
 
-  <!-- IG-Style Profile Dashboard Modal (with 3-bar menu, logout, theme, uploads/reels) -->
+  <!-- IG-Style Profile Dashboard Modal -->
   <div class="modal-overlay" id="r24ProfileModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="closeProfileModal()" aria-label="Close">&times;</button>
@@ -384,7 +389,6 @@
         <button type="button" class="menu-3bar-btn" onclick="toggleProfileMenu()" title="Menu" aria-label="Menu">☰</button>
       </div>
 
-      <!-- 3-Bar Menu Drawer -->
       <div class="menu-3bar-drawer" id="profMenuDrawer">
         <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Theme</div>
         <div class="swatch-row" style="margin-bottom:10px;">
@@ -403,7 +407,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn-secondary" onclick="toggleEditProfileForm()">Edit Profile</button>
-          <button type="button" class="btn-danger" id="profDrawerLogoutBtn" onclick="logoutProfileUser()">Logout</button>
+          <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
         </div>
       </div>
 
@@ -412,7 +416,7 @@
       <div class="profile-actions-row">
         <button type="button" class="btn-secondary" style="flex:1;" onclick="toggleEditProfileForm()">Update Profile</button>
         <button type="button" class="btn" style="flex:1;" onclick="openUploadModal()">+ Upload Note</button>
-        <button type="button" class="btn-danger" id="profQuickLogoutBtn" onclick="logoutProfileUser()">Logout</button>
+        <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
       </div>
 
       <form id="profEditForm" onsubmit="saveProfileUpdate(event)" style="display:none;margin-bottom:0.9rem;padding:0.8rem;border-radius:12px;background:var(--ig-bg);border:1px solid var(--ig-border);">
@@ -441,23 +445,22 @@
     </div>
   </div>
 
-  <!-- Login / Auth Modal -->
+  <!-- Firebase Login with Google Only Modal -->
   <div class="modal-overlay" id="r24LoginModal">
-    <div class="modal-box">
+    <div class="modal-box" style="text-align:center;">
       <button type="button" class="close-modal" onclick="closeLoginModal()" aria-label="Close">&times;</button>
-      <h3 style="margin-bottom:0.35rem;">Sign in to Read24x7</h3>
-      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Log in to view your profile, upload notes, and manage your account.</p>
-      <form onsubmit="submitFallbackLogin(event)">
-        <div class="form-group">
-          <label for="r24LoginEmail">Email or Username</label>
-          <input id="r24LoginEmail" type="text" required placeholder="you@example.com" />
-        </div>
-        <div class="form-group">
-          <label for="r24LoginPass">Password</label>
-          <input id="r24LoginPass" type="password" required placeholder="••••••••" />
-        </div>
-        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Sign In</button>
-      </form>
+      <h3 style="margin-bottom:0.4rem;">Sign in to Read24x7</h3>
+      <p style="font-size:0.84rem;color:var(--ig-muted);margin-bottom:1.25rem;">Continue with your Google account to access Profile, Uploads, Groups, and DMs.</p>
+      <button type="button" class="btn-google" id="r24GoogleBtn" onclick="loginWithGoogleFirebase()">
+        <svg width="18" height="18" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <p id="r24LoginStatus" style="font-size:0.78rem;color:var(--ig-muted);margin-top:0.8rem;"></p>
     </div>
   </div>
 
@@ -586,13 +589,35 @@
       }
     }
 
+    // Call from Firebase onAuthStateChanged / signInWithPopup handler
+    window.r24SyncAuthUser = function(firebaseUser, openDash) {
+      if (!firebaseUser) {
+        localStorage.removeItem('r24_session_user');
+        return;
+      }
+      const prev = getSessionUser() || {};
+      const user = {
+        uid: firebaseUser.uid || prev.uid || '',
+        email: firebaseUser.email || prev.email || '',
+        name: firebaseUser.displayName || prev.name || 'Reader',
+        photoURL: firebaseUser.photoURL || prev.photoURL || '',
+        bio: prev.bio || 'SSC & Railway aspirant • Daily revision notes'
+      };
+      localStorage.setItem('r24_session_user', JSON.stringify(user));
+      closeLoginModal();
+      if (openDash) openProfileModal();
+    };
+
     function renderProfileDashboard() {
-      const user = getSessionUser() || { email: 'reader@read24x7.app', name: 'Reader', bio: 'SSC & Railway aspirant' };
-      const displayName = user.name || (user.email || 'Reader').split('@')[0];
+      const user = getSessionUser() || { email: '', name: 'Reader', bio: 'SSC & Railway aspirant' };
+      const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Reader');
       const handle = '@' + displayName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
-      document.getElementById('profAvatar').textContent = (displayName[0] || 'R').toUpperCase();
+      const avatarEl = document.getElementById('profAvatar');
+      avatarEl.innerHTML = user.photoURL
+        ? `<img src="${user.photoURL}" alt="${displayName}" />`
+        : (displayName[0] || 'R').toUpperCase();
       document.getElementById('profName').textContent = displayName;
-      document.getElementById('profHandle').textContent = handle;
+      document.getElementById('profHandle').textContent = user.email ? `${handle} • ${user.email}` : handle;
       document.getElementById('profBio').textContent = user.bio || 'SSC & Railway aspirant • Daily revision notes';
       document.getElementById('editProfName').value = displayName;
       document.getElementById('editProfBio').value = user.bio || '';
@@ -645,9 +670,13 @@
       document.getElementById('profEditForm').style.display = 'none';
       renderProfileDashboard();
     }
-    function logoutProfileUser() {
+    async function logoutProfileUser() {
       localStorage.removeItem('r24_session_user');
-      if (typeof window.R24Social?.logout === 'function') window.R24Social.logout();
+      try {
+        if (typeof window.R24Social?.logout === 'function') await window.R24Social.logout();
+        if (typeof window.R24Auth?.signOut === 'function') await window.R24Auth.signOut();
+      } catch {}
+      window.dispatchEvent(new CustomEvent('r24:google-logout-request'));
       closeProfileModal();
       openLoginModal();
     }
@@ -667,22 +696,32 @@
     }
 
     function openLoginModal() {
+      document.getElementById('r24LoginStatus').textContent = '';
       document.getElementById('r24LoginModal').style.display = 'flex';
     }
     function closeLoginModal() {
       document.getElementById('r24LoginModal').style.display = 'none';
     }
-    function submitFallbackLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('r24LoginEmail').value.trim();
-      localStorage.setItem('r24_session_user', JSON.stringify({
-        email,
-        name: email.split('@')[0],
-        loggedInAt: Date.now()
-      }));
-      closeLoginModal();
-      openProfileModal();
+    async function loginWithGoogleFirebase() {
+      const statusEl = document.getElementById('r24LoginStatus');
+      statusEl.textContent = 'Opening Google Sign-In...';
+      try {
+        if (typeof window.R24Social?.loginWithGoogle === 'function') {
+          const res = await window.R24Social.loginWithGoogle();
+          if (res?.user) return window.r24SyncAuthUser(res.user, true);
+        }
+        if (typeof window.R24Auth?.signInWithGoogle === 'function') {
+          const res = await window.R24Auth.signInWithGoogle();
+          if (res?.user) return window.r24SyncAuthUser(res.user, true);
+        }
+        window.dispatchEvent(new CustomEvent('r24:google-login-request', {
+          detail: { onSuccess: (u) => window.r24SyncAuthUser(u, true) }
+        }));
+      } catch (err) {
+        statusEl.textContent = err?.message || 'Google sign-in failed.';
+      }
     }
+
     function openCreateGroupFallback() {
       const gApi = window.R24Groups || window.R24Social;
       if (typeof gApi?.openCreateGroup === 'function') return gApi.openCreateGroup();
@@ -718,7 +757,7 @@
     }
     function openPolicy(type) {
       const data = {
-        privacy: { t: "Privacy Policy", b: "Emails are used only for authentication and saving submissions." },
+        privacy: { t: "Privacy Policy", b: "Google account details are used only for authentication and saving submissions." },
         guidelines: { t: "Upload Guidelines", b: "Share public, non-copyrighted study PDFs and clear titles." }
       };
       document.getElementById('policyTitle').innerText = data[type].t;

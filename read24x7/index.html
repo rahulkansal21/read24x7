@@ -6,7 +6,7 @@
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#1D3B8B" />
+  <meta name="theme-color" content="#0095F6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
@@ -27,35 +27,50 @@
       --ig-muted: #64748B;
       --ig-accent: #1D3B8B;
       --ig-red: #D92B2B;
-      --ig-wall: radial-gradient(circle at 15% 15%, rgba(29, 59, 139, 0.10), transparent 45%),
-                 radial-gradient(circle at 85% 20%, rgba(217, 43, 43, 0.08), transparent 45%),
+      --ig-wall: radial-gradient(circle at 15% 15%, rgba(29, 59, 139, 0.12), transparent 45%),
+                 radial-gradient(circle at 85% 20%, rgba(217, 43, 43, 0.09), transparent 45%),
                  #F6F7FB;
-      --dm-wall: linear-gradient(160deg, #F8FAFC 0%, #EEF2FF 100%);
+      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+                 #0B1120;
     }
     body[data-theme="midnight"] {
       --ig-bg: #090D16; --ig-surface: #111827; --ig-subtle: #1E293B;
       --ig-border: #263248; --ig-text: #F8FAFC; --ig-muted: #94A3B8;
-      --ig-wall: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.14), transparent 45%), #090D16;
-      --dm-wall: linear-gradient(160deg, #0B1120 0%, #111827 100%);
+      --ig-wall: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.16), transparent 45%), #090D16;
     }
     body[data-theme="aurora"] {
       --ig-bg: #071318; --ig-surface: #0E2028; --ig-subtle: #15313D;
       --ig-border: #1F4554; --ig-text: #ECFEFF; --ig-muted: #99C2CC;
-      --ig-wall: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.18), transparent 48%),
-                 radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.16), transparent 50%), #071318;
-      --dm-wall: linear-gradient(160deg, #081820 0%, #0F2933 100%);
+      --ig-wall: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.2), transparent 48%),
+                 radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.18), transparent 50%), #071318;
     }
     body[data-theme="rose"] {
       --ig-bg: #FDF7F8; --ig-surface: #FFFFFF; --ig-subtle: #FCEEF1;
       --ig-border: #F3D5DC; --ig-text: #27131B; --ig-muted: #7C5866;
-      --ig-wall: radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.12), transparent 45%), #FDF7F8;
-      --dm-wall: linear-gradient(160deg, #FFF5F7 0%, #FCE7F3 100%);
+      --ig-wall: radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 45%), #FDF7F8;
     }
 
-    body[data-profile-bg="grid"] { --dm-wall: radial-gradient(var(--ig-border) 1px, transparent 1px) 0 0 / 18px 18px, var(--ig-surface); }
-    body[data-profile-bg="sunset"] { --dm-wall: linear-gradient(135deg, #FFEDD5 0%, #FCE7F3 55%, #DBEAFE 100%); }
-    body[data-profile-bg="obsidian"] { --dm-wall: linear-gradient(160deg, #05070D 0%, #171D31 100%); }
-    body[data-profile-bg="mint"] { --dm-wall: linear-gradient(155deg, #DCFCE7 0%, #E0F2FE 100%); }
+    /* Real Profile & DM Wallpapers */
+    body[data-profile-bg="default"] {
+      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+                 #0B1120;
+    }
+    body[data-profile-bg="grid"] {
+      --dm-wall: linear-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px) 0 0 / 22px 22px,
+                 linear-gradient(90deg, rgba(148, 163, 184, 0.14) 1px, transparent 1px) 0 0 / 22px 22px,
+                 #0F172A;
+    }
+    body[data-profile-bg="sunset"] {
+      --dm-wall: linear-gradient(135deg, #3B0764 0%, #9D174D 50%, #EA580C 100%);
+    }
+    body[data-profile-bg="mint"] {
+      --dm-wall: linear-gradient(145deg, #064E3B 0%, #0F766E 50%, #0369A1 100%);
+    }
+    body[data-profile-bg="obsidian"] {
+      --dm-wall: radial-gradient(circle at 50% 0%, #1E293B 0%, #020617 70%);
+    }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -103,8 +118,11 @@
       flex-shrink: 0; cursor: pointer; text-decoration: none; font-size: 15px;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    header nav > button:hover, header nav > a:hover, header #navControls > button:hover, header #navControls > a:hover, .icon-btn:hover {
-      transform: translateY(-1px); border-color: var(--ig-accent);
+    header nav button, header #navControls button {
+      font-size: 0;
+    }
+    header nav button svg, header #navControls button svg {
+      width: 18px; height: 18px;
     }
 
     [data-slot="theme"] { order: 1; }
@@ -183,8 +201,8 @@
     /* Solid Modal & DM Overlay */
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(6px); z-index: 9999;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px); z-index: 99999;
       justify-content: center; align-items: center; padding: 1rem;
     }
     .modal-box {
@@ -193,11 +211,22 @@
       max-width: 480px; width: 100%; padding: 1.35rem; position: relative;
       max-height: 90vh; overflow-y: auto; opacity: 1;
     }
+    #r24DmModal, #r24DirectModal, #r24InstaDm,
+    .modal-overlay.r24-full,
+    .modal-overlay[style*="display: flex"],
+    .modal-overlay[style*="display:flex"],
+    .modal-overlay[style*="display: block"] {
+      position: fixed; inset: 0; z-index: 99999;
+      background: var(--dm-wall); opacity: 1; backdrop-filter: none;
+    }
     .modal-overlay.r24-full { padding: 0; align-items: stretch; justify-content: center; }
-    .modal-overlay.r24-full .modal-box {
+    .modal-overlay.r24-full .modal-box,
+    .modal-overlay.r24-full > *,
+    #r24DmModal > *,
+    #r24DirectModal > * {
       width: 100vw; max-width: 1040px; height: 100dvh; max-height: 100dvh;
       border-radius: 0; margin: 0; display: flex; flex-direction: column;
-      background: var(--dm-wall);
+      background: var(--dm-wall); overflow: hidden;
     }
     .modal-overlay.r24-full .modal-box > div:first-child,
     .modal-overlay.r24-full .modal-box [class*="header"],
@@ -207,6 +236,11 @@
     @media (min-width: 900px) {
       .modal-overlay.r24-full { padding: 16px; align-items: center; }
       .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
+    }
+
+    body:has(.modal-overlay[style*="flex"]) .r24-ai-fab,
+    body:has(.modal-overlay[style*="flex"]) .mobile-dock {
+      display: none;
     }
 
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
@@ -310,7 +344,7 @@
           <button type="button" class="swatch-btn" data-set-theme="aurora" onclick="setTheme('aurora')">Aurora</button>
           <button type="button" class="swatch-btn" data-set-theme="rose" onclick="setTheme('rose')">Rose</button>
         </div>
-        <h4 style="font-size:0.86rem;margin-top:0.85rem;">Profile &amp; DM Background</h4>
+        <h4 style="font-size:0.86rem;margin-top:0.85rem;">Profile &amp; DM Wallpaper</h4>
         <div class="swatch-row" id="bgSwatches">
           <button type="button" class="swatch-btn" data-set-bg="default" onclick="setProfileBg('default')">Default</button>
           <button type="button" class="swatch-btn" data-set-bg="grid" onclick="setProfileBg('grid')">Grid</button>

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://read24x7.vercel.app</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://read24x7.vercel.app/sitemap-pages.xml</loc>
+    <lastmod>2026-12-29</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://read24x7.vercel.app/sitemap-notes.xml</loc>
+    <lastmod>2026-12-29</lastmod>
+  </sitemap>
+</sitemapindex>

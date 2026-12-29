@@ -6,7 +6,7 @@
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#1D3B8B" />
+  <meta name="theme-color" content="#D92B2B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
@@ -19,25 +19,26 @@
 
   <style>
     :root {
-      --ig-bg: #F6F7FB;
+      --ig-bg: #FAF6F2;
       --ig-surface: #FFFFFF;
-      --ig-subtle: #EEF2F7;
-      --ig-border: #E2E8F0;
-      --ig-text: #0F172A;
-      --ig-muted: #64748B;
-      --ig-accent: #1D3B8B;
+      --ig-subtle: #F3ECE6;
+      --ig-border: #E6DDD5;
+      --ig-text: #18181B;
+      --ig-muted: #52525B;
+      --ig-accent: #D92B2B;
+      --ig-navy: #1D3B8B;
       --ig-red: #D92B2B;
-      --ig-wall: radial-gradient(circle at 15% 15%, rgba(29, 59, 139, 0.12), transparent 45%),
-                 radial-gradient(circle at 85% 20%, rgba(217, 43, 43, 0.09), transparent 45%),
-                 #F6F7FB;
-      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+      --ig-wall: radial-gradient(circle at 12% 12%, rgba(217, 43, 43, 0.08), transparent 45%),
+                 radial-gradient(circle at 88% 18%, rgba(29, 59, 139, 0.07), transparent 45%),
+                 #FAF6F2;
+      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.16), transparent 45%),
+                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.22), transparent 48%),
                  #0B1120;
     }
     body[data-theme="midnight"] {
       --ig-bg: #090D16; --ig-surface: #111827; --ig-subtle: #1E293B;
       --ig-border: #263248; --ig-text: #F8FAFC; --ig-muted: #94A3B8;
-      --ig-wall: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.16), transparent 45%), #090D16;
+      --ig-wall: radial-gradient(circle at 20% 10%, rgba(217, 43, 43, 0.14), transparent 45%), #090D16;
     }
     body[data-theme="aurora"] {
       --ig-bg: #071318; --ig-surface: #0E2028; --ig-subtle: #15313D;
@@ -46,14 +47,14 @@
                  radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.18), transparent 50%), #071318;
     }
     body[data-theme="rose"] {
-      --ig-bg: #FDF7F8; --ig-surface: #FFFFFF; --ig-subtle: #FCEEF1;
-      --ig-border: #F3D5DC; --ig-text: #27131B; --ig-muted: #7C5866;
-      --ig-wall: radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 45%), #FDF7F8;
+      --ig-bg: #FDF5F5; --ig-surface: #FFFFFF; --ig-subtle: #FDE8E8;
+      --ig-border: #F5C6C6; --ig-text: #27131B; --ig-muted: #7C5866;
+      --ig-wall: radial-gradient(circle at 15% 15%, rgba(217, 43, 43, 0.14), transparent 45%), #FDF5F5;
     }
 
     body[data-profile-bg="default"] {
-      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.16), transparent 45%),
+                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.22), transparent 48%),
                  #0B1120;
     }
     body[data-profile-bg="grid"] {
@@ -62,7 +63,7 @@
                  #0F172A;
     }
     body[data-profile-bg="sunset"] {
-      --dm-wall: linear-gradient(135deg, #3B0764 0%, #9D174D 50%, #EA580C 100%);
+      --dm-wall: linear-gradient(135deg, #4C0519 0%, #9F1239 52%, #EA580C 100%);
     }
     body[data-profile-bg="mint"] {
       --dm-wall: linear-gradient(145deg, #064E3B 0%, #0F766E 50%, #0369A1 100%);
@@ -87,7 +88,7 @@
     @keyframes paneIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .pane-anim { animation: paneIn 0.2s ease-out both; }
 
-    /* Top Header (single row, no dock duplicates on mobile) */
+    /* Top Header (single row, icons only) */
     header {
       position: sticky; top: 0; z-index: 120; height: 56px;
       background: var(--ig-surface); border-bottom: 1px solid var(--ig-border);
@@ -97,7 +98,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       flex-wrap: nowrap; overflow: hidden;
     }
-    .brand-wrap { display: flex; align-items: center; gap: 7px; text-decoration: none; flex-shrink: 0; }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; text-decoration: none; flex-shrink: 0; }
     .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--ig-accent); color: #fff; display: grid; place-items: center; }
     .brand-title { font-size: 1rem; font-weight: 800; color: var(--ig-text); white-space: nowrap; }
     .brand-dot { color: var(--ig-red); }
@@ -115,11 +116,10 @@
       border-radius: 10px; background: var(--ig-subtle); color: var(--ig-text);
       border: 1px solid var(--ig-border); display: inline-flex; align-items: center;
       justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none;
-      font-size: 15px !important; line-height: 1 !important; overflow: hidden;
+      font-size: 13px !important; line-height: 1 !important; overflow: hidden;
     }
     header nav svg, header #navControls svg, .icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
 
-    /* Hide dock-duplicated utility buttons in mobile header */
     @media (max-width: 899px) {
       header [data-dock-dup="1"] { display: none !important; }
     }
@@ -137,25 +137,30 @@
       header nav, header #navControls { flex-direction: column; max-width: 100%; overflow: visible; }
     }
 
-    /* Single Bottom Dock (IG/Snap style: PDFs, Quotes, DM, Alerts, Profile) */
+    /* Single Bottom Dock (PDFs, Quotes, DM Message, Alerts, Profile) */
     .mobile-dock {
       display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
-      height: 58px; background: var(--ig-surface); border-top: 1px solid var(--ig-border);
+      height: 60px; background: var(--ig-surface); border-top: 1px solid var(--ig-border);
       padding: 0 6px; align-items: center; justify-content: space-around;
+      box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.06);
     }
     .dock-btn {
       width: 48px; height: 44px; border: none; border-radius: 12px;
-      background: transparent; color: var(--ig-text); font-size: 1.15rem;
+      background: transparent; color: var(--ig-text);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .dock-btn.active { background: var(--ig-subtle); color: var(--ig-accent); }
+    .dock-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+    .dock-btn.active { background: rgba(217, 43, 43, 0.12); color: var(--ig-accent); }
+    .dock-btn[data-dock="dm"] { background: var(--ig-accent); color: #fff; border-radius: 14px; }
 
-    .container { max-width: 1080px; margin: 0 auto; padding: 1.1rem 1rem 2rem; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 1.1rem 1rem 2.2rem; }
     .search-box { max-width: 620px; margin: 0 auto 1.1rem; }
-    .search-box input { width: 100%; padding: 0.78rem 1rem; border-radius: 14px; border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text); font-family: inherit; font-size: 0.9rem; outline: none; }
+    .search-box input { width: 100%; padding: 0.8rem 1rem; border-radius: 14px; border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text); font-family: inherit; font-size: 0.9rem; outline: none; }
+    .search-box input:focus { border-color: var(--ig-accent); }
 
     .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
-    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; }
+    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease; }
+    .sub-tile:hover { transform: translateY(-2px); border-color: var(--ig-accent); }
     .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
     .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
@@ -172,12 +177,12 @@
     .quote-card, .book-card { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between; }
     .quote-text { font-family: 'Lora', serif; font-size: 0.96rem; font-style: italic; margin-bottom: 0.9rem; }
     .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ig-border); padding-top: 0.6rem; font-size: 0.78rem; color: var(--ig-muted); }
-    .book-badge { display: inline-block; background: var(--ig-subtle); color: var(--ig-accent); font-size: 0.72rem; padding: 0.2rem 0.65rem; border-radius: 999px; margin-bottom: 0.5rem; font-weight: 700; }
+    .book-badge { display: inline-block; background: rgba(217, 43, 43, 0.1); color: var(--ig-accent); font-size: 0.72rem; padding: 0.2rem 0.65rem; border-radius: 999px; margin-bottom: 0.5rem; font-weight: 700; }
     .book-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.2rem; }
     .book-author { font-size: 0.77rem; color: var(--ig-muted); margin-bottom: 0.45rem; }
     .book-desc { font-size: 0.82rem; color: var(--ig-muted); margin-bottom: 0.95rem; }
     .btn-pdf { display: block; text-align: center; background: var(--ig-accent); color: #fff; text-decoration: none; padding: 0.6rem 0.9rem; border-radius: 11px; font-weight: 600; font-size: 0.82rem; }
-    .btn { background: var(--ig-accent); color: #fff; border: none; padding: 0.46rem 0.85rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .btn { background: var(--ig-accent); color: #fff; border: none; padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .copy-btn { background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border); padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
 
     .info-section { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.3rem; }
@@ -192,10 +197,13 @@
     .modal-box {
       background: var(--ig-surface); color: var(--ig-text);
       border: 1px solid var(--ig-border); border-radius: 18px;
-      max-width: 480px; width: 100%; padding: 1.35rem; position: relative;
+      max-width: 440px; width: 100%; padding: 1.4rem; position: relative;
       max-height: 90vh; overflow-y: auto;
     }
-    .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
+    .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; background: transparent; border: none; color: inherit; }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-group label { display: block; font-size: 0.79rem; margin-bottom: 0.28rem; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.62rem 0.75rem; border: 1px solid var(--ig-border); border-radius: 11px; font-family: inherit; background: var(--ig-bg); color: var(--ig-text); }
 
     .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .swatch-btn {
@@ -205,10 +213,10 @@
     .swatch-btn.active { background: var(--ig-accent); color: #fff; border-color: var(--ig-accent); }
 
     .r24-ai-fab {
-      position: fixed; bottom: 72px; right: 16px; z-index: 190;
+      position: fixed; bottom: 74px; right: 16px; z-index: 190;
       width: 50px; height: 50px; border-radius: 999px;
-      background: var(--ig-accent); color: #fff; border: none;
-      box-shadow: 0 12px 26px rgba(29, 59, 139, 0.35);
+      background: var(--ig-navy); color: #fff; border: none;
+      box-shadow: 0 12px 26px rgba(29, 59, 139, 0.32);
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 20px; cursor: pointer;
     }
@@ -291,7 +299,9 @@
       </a>
 
       <nav id="mainNav">
-        <button type="button" class="icon-btn" onclick="cycleTheme()" title="Theme" aria-label="Theme">🎨</button>
+        <button type="button" class="icon-btn" onclick="cycleTheme()" title="Theme" aria-label="Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        </button>
         <span id="navControls"></span>
       </nav>
     </div>
@@ -360,19 +370,70 @@
     </section>
   </main>
 
-  <!-- Single Bottom Dock (IG/Snap style) -->
+  <!-- Single Bottom Dock (Message bubble for DM, not airplane) -->
   <div class="mobile-dock" role="tablist">
-    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" title="PDFs">📚</button>
-    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" title="Quotes">❝</button>
-    <button type="button" class="dock-btn" data-dock="dm" onclick="triggerHeaderAction(['mess','dm','chat'])" title="DM">✈</button>
-    <button type="button" class="dock-btn" data-dock="alerts" onclick="triggerHeaderAction(['status','notif','alert'])" title="Alerts">🔔</button>
-    <button type="button" class="dock-btn" data-dock="profile" onclick="openProfileAction()" title="Profile">◉</button>
+    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" title="PDFs" aria-label="PDFs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </button>
+    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" title="Quotes" aria-label="Quotes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+    </button>
+    <button type="button" class="dock-btn" data-dock="dm" onclick="triggerHeaderAction(['mess','dm','chat'])" title="Messages" aria-label="Messages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    <button type="button" class="dock-btn" data-dock="alerts" onclick="triggerHeaderAction(['status','notif','alert'])" title="Alerts" aria-label="Alerts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </button>
+    <button type="button" class="dock-btn" data-dock="profile" onclick="openProfileAction()" title="Profile / Login" aria-label="Profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </button>
   </div>
 
   <div id="modalsRoot"></div>
+
+  <!-- Login / Auth Fallback Modal -->
+  <div class="modal-overlay" id="r24LoginModal">
+    <div class="modal-box">
+      <button type="button" class="close-modal" onclick="closeLoginModal()" aria-label="Close">&times;</button>
+      <h3 style="margin-bottom:0.35rem;">Sign in to Read24x7</h3>
+      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Access your profile, saved PDFs, study groups, and DMs.</p>
+      <form onsubmit="submitFallbackLogin(event)">
+        <div class="form-group">
+          <label for="r24LoginEmail">Email or Username</label>
+          <input id="r24LoginEmail" type="text" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="r24LoginPass">Password</label>
+          <input id="r24LoginPass" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Group Fallback Modal -->
+  <div class="modal-overlay" id="r24GroupModal">
+    <div class="modal-box">
+      <button type="button" class="close-modal" onclick="document.getElementById('r24GroupModal').style.display='none'" aria-label="Close">&times;</button>
+      <h3 style="margin-bottom:0.35rem;">Create Study Group</h3>
+      <p style="font-size:0.82rem;color:var(--ig-muted);margin-bottom:1rem;">Start a group discussion for SSC, Railway, or GK notes.</p>
+      <form onsubmit="submitFallbackGroup(event)">
+        <div class="form-group">
+          <label for="r24GroupName">Group Name</label>
+          <input id="r24GroupName" type="text" required placeholder="SSC CGL Daily Revision" />
+        </div>
+        <div class="form-group">
+          <label for="r24GroupTopic">Focus Subject</label>
+          <input id="r24GroupTopic" type="text" placeholder="Indian Polity / Static GK" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Create Group</button>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="policyModal">
     <div class="modal-box">
-      <span class="close-modal" onclick="document.getElementById('policyModal').style.display='none'">&times;</span>
+      <button type="button" class="close-modal" onclick="document.getElementById('policyModal').style.display='none'" aria-label="Close">&times;</button>
       <h3 id="policyTitle" style="margin-bottom:0.6rem;">Policy</h3>
       <p id="policyBody" style="font-size:0.85rem;color:var(--ig-muted);white-space:pre-line;"></p>
     </div>
@@ -398,6 +459,12 @@
     }
     setTheme(localStorage.getItem('r24_theme') || 'paper');
     setProfileBg(localStorage.getItem('r24_profile_bg') || 'default');
+
+    function isInstalledApp() {
+      return window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true
+        || document.referrer.includes('android-app://');
+    }
 
     function hideDirectLock() {
       document.querySelectorAll('.r24-ig-dm-lock').forEach(el => {
@@ -433,17 +500,57 @@
       const match = findHeaderActionBtn(keys);
       if (match) match.click();
     }
+    function openLoginModal() {
+      document.getElementById('r24LoginModal').style.display = 'flex';
+    }
+    function closeLoginModal() {
+      document.getElementById('r24LoginModal').style.display = 'none';
+    }
+    function submitFallbackLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('r24LoginEmail').value.trim();
+      localStorage.setItem('r24_session_user', JSON.stringify({ email, loggedInAt: Date.now() }));
+      closeLoginModal();
+      const api = window.R24Social || window.R24InstaShell;
+      if (typeof api?.openProfile === 'function') api.openProfile();
+    }
+    function openCreateGroupFallback() {
+      const gApi = window.R24Groups || window.R24Social;
+      if (typeof gApi?.openCreateGroup === 'function') return gApi.openCreateGroup();
+      const trigger = Array.from(document.querySelectorAll('button, a')).find(el => {
+        if (el.closest('.r24-ig-dm-lock')) return false;
+        const t = (el.textContent || el.title || '').toLowerCase();
+        return t.includes('create group') || t.includes('new group');
+      });
+      if (trigger) return trigger.click();
+      document.getElementById('r24GroupModal').style.display = 'flex';
+    }
+    function submitFallbackGroup(e) {
+      e.preventDefault();
+      const name = document.getElementById('r24GroupName').value.trim();
+      const topic = document.getElementById('r24GroupTopic').value.trim();
+      const list = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
+      list.push({ id: 'grp_' + Date.now(), name, topic });
+      localStorage.setItem('r24_custom_groups', JSON.stringify(list));
+      document.getElementById('r24GroupModal').style.display = 'none';
+      alert('Study group "' + name + '" saved.');
+    }
     function openProfileAction() {
       hideDirectLock();
-      const match = findHeaderActionBtn(['profile', 'account', 'login', 'user']);
+      const hasSession = Boolean(localStorage.getItem('r24_session_user')) || Boolean(window.R24Social?.currentUser);
+      const match = findHeaderActionBtn(hasSession ? ['profile', 'account', 'user'] : ['login', 'auth', 'signin', 'profile', 'account']);
       if (match) {
         match.click();
+        setTimeout(() => {
+          const anyModal = Array.from(document.querySelectorAll('.modal-overlay')).some(m => getComputedStyle(m).display === 'flex');
+          if (!anyModal && !hasSession) openLoginModal();
+        }, 180);
         return;
       }
       const api = window.R24Social || window.R24InstaShell;
+      if (!hasSession && typeof api?.openAuth === 'function') return api.openAuth();
       if (typeof api?.openProfile === 'function') return api.openProfile();
-      if (typeof api?.openAuth === 'function') return api.openAuth();
-      switchView('about');
+      openLoginModal();
     }
     function triggerSupportCall(withVideo) {
       const social = window.R24Social;
@@ -464,9 +571,9 @@
 
     (() => {
       const symbolMap = [
-        ['mess', '✈', true], ['dm', '✈', true], ['chat', '✈', true],
+        ['mess', '💬', true], ['dm', '💬', true], ['chat', '💬', true],
         ['status', '🔔', true], ['notif', '🔔', true], ['alert', '🔔', true],
-        ['profile', '◉', true], ['account', '◉', true], ['login', '◉', true],
+        ['profile', '👤', true], ['account', '👤', true], ['login', '👤', true],
         ['save', '🔖', false], ['bookmark', '🔖', false],
         ['exam', '🏛', false], ['govt', '🏛', false],
         ['leader', '🏆', false], ['rank', '🏆', false],
@@ -492,7 +599,7 @@
       const lockDirectScreen = () => {
         const all = Array.from(document.querySelectorAll('div, section, aside'));
         const hits = all.filter(el => {
-          if (el.closest('header, main, .mobile-dock')) return false;
+          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24GroupModal, #policyModal')) return false;
           const t = el.textContent || '';
           if (!t.includes('Read24x7 Direct')) return false;
           const cs = getComputedStyle(el);
@@ -519,7 +626,6 @@
         }
       };
 
-      // Capture-phase fallback for Home & Profile inside DM
       document.addEventListener('click', (e) => {
         const lockRoot = e.target.closest('.r24-ig-dm-lock');
         if (!lockRoot) return;
@@ -529,18 +635,21 @@
 
         if (label.includes('home') || label.includes('back')) {
           setTimeout(() => {
-            if (document.documentElement.classList.contains('r24-direct-active')) {
-              switchView('books');
-            }
+            if (document.documentElement.classList.contains('r24-direct-active')) switchView('books');
           }, 120);
-        } else if (label.includes('profile') || label.includes('account')) {
+        } else if (label.includes('profile') || label.includes('account') || label.includes('login')) {
           setTimeout(() => {
-            const profileModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => {
+            const modalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => {
               const d = getComputedStyle(m).display;
               return (d === 'flex' || d === 'block') && !m.classList.contains('r24-ig-dm-lock');
             });
-            if (!profileModalOpen) openProfileAction();
-          }, 120);
+            if (!modalOpen) openProfileAction();
+          }, 140);
+        } else if (label.includes('group')) {
+          setTimeout(() => {
+            const grpModalOpen = getComputedStyle(document.getElementById('r24GroupModal')).display === 'flex';
+            if (!grpModalOpen) openCreateGroupFallback();
+          }, 150);
         }
       }, true);
 
@@ -550,10 +659,7 @@
         t = setTimeout(() => { syncHeaderIcons(); lockDirectScreen(); }, 40);
       };
       new MutationObserver(sched).observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['style', 'class']
+        childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class']
       });
       syncHeaderIcons();
       lockDirectScreen();
@@ -570,6 +676,7 @@
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
     window.addEventListener('beforeinstallprompt', (e) => {
+      if (isInstalledApp()) return;
       e.preventDefault();
       const deferredPrompt = e;
       if (document.getElementById('r24InstallFab')) return;
@@ -577,9 +684,9 @@
       btn.id = 'r24InstallFab';
       btn.type = 'button';
       btn.className = 'icon-btn';
-      btn.title = 'Install';
+      btn.title = 'Install Web App';
       btn.textContent = '⬇';
-      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:190;background:var(--ig-accent);color:#fff;border:none;font-size:16px;';
+      btn.style.cssText = 'position:fixed;bottom:76px;left:16px;z-index:190;background:var(--ig-accent);color:#fff;border:none;font-size:16px;';
       btn.onclick = async () => { btn.remove(); deferredPrompt.prompt(); await deferredPrompt.userChoice; };
       document.body.appendChild(btn);
     });

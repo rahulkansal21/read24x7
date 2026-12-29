@@ -6,7 +6,7 @@
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0095F6" />
+  <meta name="theme-color" content="#1D3B8B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
@@ -30,8 +30,8 @@
       --ig-wall: radial-gradient(circle at 15% 15%, rgba(29, 59, 139, 0.12), transparent 45%),
                  radial-gradient(circle at 85% 20%, rgba(217, 43, 43, 0.09), transparent 45%),
                  #F6F7FB;
-      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.2), transparent 45%),
                  #0B1120;
     }
     body[data-theme="midnight"] {
@@ -51,10 +51,9 @@
       --ig-wall: radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.14), transparent 45%), #FDF7F8;
     }
 
-    /* Real Profile & DM Wallpapers */
     body[data-profile-bg="default"] {
-      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.18), transparent 45%),
+      --dm-wall: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+                 radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.2), transparent 45%),
                  #0B1120;
     }
     body[data-profile-bg="grid"] {
@@ -94,46 +93,30 @@
       background: var(--ig-surface); border-bottom: 1px solid var(--ig-border);
     }
     .header-inner {
-      height: 100%; max-width: 1120px; margin: 0 auto; padding: 0 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      height: 100%; max-width: 1120px; margin: 0 auto; padding: 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
       flex-wrap: nowrap; overflow: hidden;
     }
-    .brand-wrap { display: flex; align-items: center; gap: 8px; text-decoration: none; flex-shrink: 0; }
-    .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--ig-accent); color: #fff; display: grid; place-items: center; }
-    .brand-title { font-size: 1.06rem; font-weight: 800; color: var(--ig-text); }
+    .brand-wrap { display: flex; align-items: center; gap: 7px; text-decoration: none; flex-shrink: 0; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--ig-accent); color: #fff; display: grid; place-items: center; }
+    .brand-title { font-size: 1rem; font-weight: 800; color: var(--ig-text); white-space: nowrap; }
     .brand-dot { color: var(--ig-red); }
 
     header nav, header #navControls {
-      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
-      overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 148px);
+      display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+      overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+      max-width: calc(100vw - 140px);
     }
     header nav::-webkit-scrollbar, header #navControls::-webkit-scrollbar { display: none; }
 
-    header nav > button, header nav > a, header #navControls > button, header #navControls > a, .icon-btn {
-      position: relative; width: 36px; height: 36px;
-      min-width: 36px; max-width: 36px; padding: 0;
-      border-radius: 10px; background: var(--ig-subtle);
-      color: var(--ig-text); border: 1px solid var(--ig-border);
-      display: inline-flex; align-items: center; justify-content: center;
-      flex-shrink: 0; cursor: pointer; text-decoration: none; font-size: 15px;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+    header nav button, header nav a, header #navControls button, header #navControls a, .icon-btn {
+      position: relative; width: 34px; height: 34px; min-width: 34px; max-width: 34px;
+      padding: 0; border-radius: 9px; background: var(--ig-subtle); color: var(--ig-text);
+      border: 1px solid var(--ig-border); display: inline-flex; align-items: center;
+      justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none;
+      font-size: 0; line-height: 0; overflow: hidden; white-space: nowrap;
     }
-    header nav button, header #navControls button {
-      font-size: 0;
-    }
-    header nav button svg, header #navControls button svg {
-      width: 18px; height: 18px;
-    }
-
-    [data-slot="theme"] { order: 1; }
-    [data-slot="dm"] { order: 2; }
-    [data-slot="status"] { order: 3; }
-    [data-slot="bookmark"] { order: 4; }
-    [data-slot="exam"] { order: 5; }
-    [data-slot="leader"] { order: 6; }
-    [data-slot="add"] { order: 7; }
-    [data-slot="profile"] { order: 8; }
-    [data-slot="logout"] { order: 9; }
+    header nav svg, header #navControls svg, .icon-btn svg { width: 17px; height: 17px; }
 
     @media (min-width: 900px) {
       body { padding-left: 76px; padding-bottom: 0; }
@@ -143,7 +126,7 @@
         width: 76px; height: 100vh;
         border-right: 1px solid var(--ig-border); border-bottom: none;
       }
-      .header-inner { flex-direction: column; justify-content: flex-start; padding: 14px 10px; gap: 12px; overflow: visible; }
+      .header-inner { flex-direction: column; justify-content: flex-start; padding: 12px 8px; gap: 10px; overflow-y: auto; overflow-x: hidden; }
       .brand-title, .brand-dot { display: none; }
       header nav, header #navControls { flex-direction: column; max-width: 100%; overflow: visible; }
     }
@@ -165,11 +148,9 @@
 
     .search-box { max-width: 620px; margin: 0 auto 1.15rem; }
     .search-box input { width: 100%; padding: 0.78rem 1rem; border-radius: 14px; border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text); font-family: inherit; font-size: 0.9rem; outline: none; }
-    .search-box input:focus { border-color: var(--ig-accent); }
 
     .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.3rem; }
-    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease; }
-    .sub-tile:hover { transform: translateY(-2px); border-color: var(--ig-accent); }
+    .sub-tile { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px; padding: 0.9rem; cursor: pointer; }
     .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
     .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
@@ -198,49 +179,38 @@
     .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
     .info-tile { background: var(--ig-bg); border: 1px solid var(--ig-border); padding: 0.95rem; border-radius: 13px; }
 
-    /* Solid Modal & DM Overlay */
+    /* Full Isolation When DM / Direct Modal Is Active */
+    body.r24-dm-open header,
+    body.r24-dm-open main.container,
+    body.r24-dm-open .mobile-dock,
+    body.r24-dm-open .r24-ai-fab {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(2, 6, 23, 0.82);
-      backdrop-filter: blur(6px); z-index: 99999;
+      background: rgba(2, 6, 23, 0.88); z-index: 2147483647;
       justify-content: center; align-items: center; padding: 1rem;
     }
     .modal-box {
       background: var(--ig-surface); color: var(--ig-text);
       border: 1px solid var(--ig-border); border-radius: 18px;
       max-width: 480px; width: 100%; padding: 1.35rem; position: relative;
-      max-height: 90vh; overflow-y: auto; opacity: 1;
+      max-height: 90vh; overflow-y: auto;
     }
-    #r24DmModal, #r24DirectModal, #r24InstaDm,
-    .modal-overlay.r24-full,
-    .modal-overlay[style*="display: flex"],
-    .modal-overlay[style*="display:flex"],
-    .modal-overlay[style*="display: block"] {
-      position: fixed; inset: 0; z-index: 99999;
-      background: var(--dm-wall); opacity: 1; backdrop-filter: none;
+    .modal-overlay.r24-full {
+      padding: 0; align-items: stretch; justify-content: center;
+      background: var(--dm-wall);
     }
-    .modal-overlay.r24-full { padding: 0; align-items: stretch; justify-content: center; }
-    .modal-overlay.r24-full .modal-box,
-    .modal-overlay.r24-full > *,
-    #r24DmModal > *,
-    #r24DirectModal > * {
-      width: 100vw; max-width: 1040px; height: 100dvh; max-height: 100dvh;
-      border-radius: 0; margin: 0; display: flex; flex-direction: column;
-      background: var(--dm-wall); overflow: hidden;
+    .modal-overlay.r24-full .modal-box {
+      width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+      border-radius: 0; border: none; margin: 0; display: flex; flex-direction: column;
+      background: var(--dm-wall); color: var(--ig-text); overflow: hidden;
     }
-    .modal-overlay.r24-full .modal-box > div:first-child,
-    .modal-overlay.r24-full .modal-box [class*="header"],
-    .modal-overlay.r24-full .modal-box [class*="sidebar"] {
+    .modal-overlay.r24-full .modal-box > div,
+    .modal-overlay.r24-full .modal-box section {
       background: var(--ig-surface);
-    }
-    @media (min-width: 900px) {
-      .modal-overlay.r24-full { padding: 16px; align-items: center; }
-      .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
-    }
-
-    body:has(.modal-overlay[style*="flex"]) .r24-ai-fab,
-    body:has(.modal-overlay[style*="flex"]) .mobile-dock {
-      display: none;
     }
 
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
@@ -262,9 +232,8 @@
       background: var(--ig-accent); color: #fff; border: none;
       box-shadow: 0 12px 26px rgba(29, 59, 139, 0.35);
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 20px; cursor: pointer; animation: aiFloat 3s ease-in-out infinite;
+      font-size: 20px; cursor: pointer;
     }
-    @keyframes aiFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @media (min-width: 900px) { .r24-ai-fab { bottom: 24px; right: 24px; } }
   </style>
 </head>
@@ -281,7 +250,9 @@
       </a>
 
       <nav id="mainNav">
-        <button type="button" class="icon-btn" data-slot="theme" data-r24-sym-done="1" onclick="cycleTheme()" title="Theme">🎨</button>
+        <button type="button" class="icon-btn" onclick="cycleTheme()" title="Theme" aria-label="Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+        </button>
         <span id="navControls"></span>
       </nav>
     </div>
@@ -434,71 +405,22 @@
     }
 
     (() => {
-      const slotMap = [
-        ['mess', 'dm', '✈'], ['dm', 'dm', '✈'], ['chat', 'dm', '✈'],
-        ['status', 'status', '♡'], ['notif', 'status', '♡'],
-        ['save', 'bookmark', '🔖'], ['bookmark', 'bookmark', '🔖'],
-        ['exam', 'exam', '🏛'], ['govt', 'exam', '🏛'],
-        ['leader', 'leader', '🏆'], ['rank', 'leader', '🏆'],
-        ['add', 'add', '＋'], ['upload', 'add', '＋'],
-        ['profile', 'profile', '◉'], ['logout', 'logout', '⎋'], ['login', 'profile', '↪']
-      ];
-
-      let timer = null;
-      const syncRail = () => {
-        const navRoot = document.querySelector('header nav');
-        if (!navRoot) return;
-
-        navRoot.querySelectorAll('button, a').forEach(el => {
-          if (el.dataset.r24SymDone === '1') return;
-          const sig = `${el.id || ''} ${el.dataset.action || ''} ${el.title || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`.toLowerCase();
-          const hit = slotMap.find(([k]) => sig.includes(k));
-          if (hit) el.dataset.slot = hit[1];
-          if (!el.querySelector('svg') && el.children.length === 0 && !el.textContent.trim()) {
-            el.textContent = hit ? hit[2] : '•';
-          }
-          if (!el.title && sig.trim()) el.title = sig.trim();
-          el.dataset.r24SymDone = '1';
+      const syncDmState = () => {
+        const openModal = Array.from(document.querySelectorAll('.modal-overlay')).find(el => {
+          const disp = getComputedStyle(el).display;
+          return disp === 'flex' || disp === 'block';
         });
-
-        document.querySelectorAll('.modal-overlay .modal-box').forEach(box => {
-          if (box.dataset.r24BgDone === '1') return;
-          const txt = (box.textContent || '').toLowerCase();
-          if (txt.includes('profile') || txt.includes('followers')) {
-            const bar = document.createElement('div');
-            bar.className = 'r24-profile-bg-bar swatch-row';
-            bar.style.marginBottom = '10px';
-            ['default', 'grid', 'sunset', 'mint', 'obsidian'].forEach(bg => {
-              const b = document.createElement('button');
-              b.type = 'button';
-              b.className = 'swatch-btn';
-              b.textContent = bg;
-              b.onclick = () => setProfileBg(bg);
-              bar.appendChild(b);
-            });
-            box.prepend(bar);
-            box.dataset.r24BgDone = '1';
-          }
-        });
-
-        document.querySelectorAll('[id*="tutor" i], [class*="tutor" i]').forEach(el => {
-          if (el.closest('.modal-overlay, header') || el.dataset.r24FabDone === '1') return;
-          el.classList.add('r24-ai-fab');
-          el.dataset.r24FabDone = '1';
-        });
+        document.body.classList.toggle('r24-dm-open', Boolean(openModal));
       };
 
-      const scheduleSync = () => {
-        clearTimeout(timer);
-        timer = setTimeout(syncRail, 60);
-      };
-
-      const navTarget = document.getElementById('navControls') || document.getElementById('mainNav');
-      if (navTarget) {
-        new MutationObserver(scheduleSync).observe(navTarget, { childList: true, subtree: true });
-      }
-      new MutationObserver(scheduleSync).observe(document.getElementById('modalsRoot') || document.body, { childList: true, subtree: true });
-      syncRail();
+      const observer = new MutationObserver(syncDmState);
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class']
+      });
+      syncDmState();
     })();
   </script>
 
@@ -521,7 +443,7 @@
       btn.className = 'icon-btn';
       btn.title = 'Install';
       btn.textContent = '⬇';
-      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:250;background:var(--ig-accent);color:#fff;border:none;';
+      btn.style.cssText = 'position:fixed;bottom:74px;left:16px;z-index:250;background:var(--ig-accent);color:#fff;border:none;font-size:16px;';
       btn.onclick = async () => { btn.remove(); deferredPrompt.prompt(); await deferredPrompt.userChoice; };
       document.body.appendChild(btn);
     });

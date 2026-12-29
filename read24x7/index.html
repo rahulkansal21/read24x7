@@ -6,13 +6,19 @@
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#1D3B8B" />
+  <meta name="theme-color" content="#0095F6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
   <meta name="description" content="Download free daily bilingual (English & Hinglish) short revision PDFs, Static GK notes, Current Affairs, practice quizzes, and curated books for SSC CGL, CHSL, Railway & competitive exams on Read24x7." />
+  <meta name="keywords" content="Read24x7, SSC Static GK PDF, Daily Current Affairs Quiz, Bilingual Study Notes, Railway Exam Notes, Free Books Library, Motivational Quotes" />
+  <meta name="author" content="Read24x7" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://read24x7.vercel.app" />
+  <meta property="og:title" content="Read24x7 — Daily Bilingual Study Notes, Quizzes & Book Library" />
+  <meta property="og:description" content="Free daily revision PDFs, 10-question practice quizzes, and curated quotes for SSC, Railway & State Exams." />
+  <meta property="og:url" content="https://read24x7.vercel.app" />
+  <meta property="og:type" content="website" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,228 +26,266 @@
 
   <style>
     :root {
-      --bg-body: #F6F7FB;
-      --bg-card: #FFFFFF;
-      --bg-subtle: #EEF1F6;
-      --text-main: #0F172A;
-      --text-muted: #64748B;
-      --accent: #1D3B8B;
-      --accent-2: #D92B2B;
-      --border-soft: #E2E8F0;
-      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
-      --shadow-hover: 0 14px 30px rgba(15, 23, 42, 0.1);
+      --ig-bg: #FFFFFF;
+      --ig-surface: #FAFAFA;
+      --ig-subtle: #F1F5F9;
+      --ig-border: #E2E8F0;
+      --ig-text: #0F172A;
+      --ig-muted: #64748B;
+      --ig-accent: #0095F6;
+      --ig-navy: #1D3B8B;
+      --ig-red: #D92B2B;
     }
     body.dark-mode {
-      --bg-body: #0B1020;
-      --bg-card: #12192E;
-      --bg-subtle: #1A233E;
-      --text-main: #F8FAFC;
-      --text-muted: #94A3B8;
-      --border-soft: #243052;
-      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
-      --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.5);
+      --ig-bg: #000000;
+      --ig-surface: #121212;
+      --ig-subtle: #1C1C1C;
+      --ig-border: #262626;
+      --ig-text: #F5F5F5;
+      --ig-muted: #A3A3A3;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      background: var(--bg-body);
-      color: var(--text-main);
+      background: var(--ig-bg);
+      color: var(--ig-text);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      line-height: 1.6;
+      line-height: 1.55;
       overflow-x: hidden;
-      padding-bottom: 76px;
-      transition: background 0.25s, color 0.25s;
+      padding-bottom: 68px;
+      transition: background 0.2s, color 0.2s;
     }
 
     @keyframes paneIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .pane-anim { animation: paneIn 0.26s ease-out both; }
+    .pane-anim { animation: paneIn 0.24s ease-out both; }
     .tab-pane.hidden { display: none !important; }
 
-    /* Single-row Header */
+    /* Top Bar (Mobile & Compact) */
     header {
       position: sticky; top: 0; z-index: 120;
-      background: color-mix(in srgb, var(--bg-card) 86%, transparent);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border-soft);
+      height: 56px;
+      background: var(--ig-bg);
+      border-bottom: 1px solid var(--ig-border);
     }
     .header-inner {
-      max-width: 1120px; margin: 0 auto; padding: 0.65rem 1rem;
-      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      height: 100%; max-width: 1120px; margin: 0 auto; padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: nowrap; overflow: hidden;
     }
-    .brand-wrap { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; flex-shrink: 0; }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; text-decoration: none; flex-shrink: 0; }
     .brand-mark {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: var(--accent); color: #fff;
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--ig-text); color: var(--ig-bg);
       display: grid; place-items: center;
-      box-shadow: 0 6px 16px rgba(29, 59, 139, 0.24);
     }
-    .brand-title { font-size: 1.15rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em; }
-    .brand-dot { color: var(--accent-2); }
+    .brand-title { font-size: 1.12rem; font-weight: 800; color: var(--ig-text); letter-spacing: -0.02em; }
+    .brand-dot { color: var(--ig-red); }
 
-    nav { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    nav::-webkit-scrollbar { display: none; }
-    #navControls { display: flex; align-items: center; gap: 0.35rem; }
+    header nav,
+    #mainNav,
+    #navControls {
+      display: flex; align-items: center; gap: 6px;
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      max-width: calc(100vw - 142px);
+    }
+    header nav::-webkit-scrollbar,
+    #navControls::-webkit-scrollbar { display: none; }
 
-    /* Symbol Buttons (used across HTML & JS) */
-    .icon-btn, .r24-sym-btn {
+    /* Lock ALL header/JS buttons to symbol-size squares */
+    header nav button,
+    header nav a,
+    #navControls button,
+    #navControls a,
+    .icon-btn,
+    .r24-sym-btn {
       position: relative;
-      width: 38px; height: 38px; flex-shrink: 0;
-      border-radius: 11px; border: 1px solid var(--border-soft);
-      background: var(--bg-card); color: var(--text-main);
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; text-decoration: none;
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      width: 36px !important; height: 36px !important;
+      min-width: 36px !important; max-width: 36px !important;
+      padding: 0 !important; border-radius: 10px !important;
+      background: var(--ig-surface) !important; color: var(--ig-text) !important;
+      border: 1px solid var(--ig-border) !important;
+      font-size: 0 !important; line-height: 0 !important;
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+      flex-shrink: 0 !important; cursor: pointer; text-decoration: none; box-shadow: none !important;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .icon-btn:hover, .r24-sym-btn:hover {
+    header nav button:hover,
+    header nav a:hover,
+    #navControls button:hover,
+    #navControls a:hover,
+    .icon-btn:hover,
+    .r24-sym-btn:hover {
       transform: translateY(-1px);
-      border-color: var(--accent);
-      color: var(--accent);
+      border-color: var(--ig-text) !important;
     }
-    .icon-btn.active, .r24-sym-btn.active {
-      background: var(--accent); color: #fff; border-color: var(--accent);
+    header nav svg, #navControls svg, .icon-btn svg, .r24-sym-btn svg {
+      width: 18px !important; height: 18px !important; stroke-width: 2; font-size: initial !important;
     }
-    .icon-btn svg, .r24-sym-btn svg { width: 18px; height: 18px; stroke-width: 2; }
 
-    .btn {
-      background: var(--accent); color: #fff; border: none;
-      padding: 0.52rem 1rem; border-radius: 11px;
-      font-family: inherit; font-size: 0.84rem; font-weight: 600;
-      cursor: pointer; transition: transform 0.16s ease, opacity 0.16s ease;
-    }
-    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
-    .btn-outline { background: transparent; color: var(--text-main); border: 1px solid var(--border-soft); }
-    .copy-btn {
-      width: 34px; height: 34px; border-radius: 9px;
-      border: 1px solid var(--border-soft); background: var(--bg-subtle); color: var(--text-main);
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    /* Known action symbols */
+    #openIgMessengerBtn::before { content: "✈"; font-size: 15px; line-height: 1; }
+    #r24MsgStatusBtn::before { content: "♡"; font-size: 16px; line-height: 1; }
+    [data-action*="exam" i]::before, [id*="exam" i]::before { content: "🏛"; font-size: 14px; line-height: 1; }
+    [data-action*="leader" i]::before, [id*="leader" i]::before { content: "🏆"; font-size: 14px; line-height: 1; }
+    [data-action*="save" i]::before, [id*="save" i]::before { content: "🔖"; font-size: 14px; line-height: 1; }
+    [data-action*="add" i]::before, [id*="add" i]::before { content: "＋"; font-size: 18px; line-height: 1; }
+    [data-action*="logout" i]::before, [id*="logout" i]::before { content: "⎋"; font-size: 15px; line-height: 1; }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
-
-    /* Centered Icon Tabs */
-    .view-tabs {
-      display: flex; gap: 0.35rem; padding: 0.35rem;
-      margin: 0 auto 1.25rem; max-width: 360px;
-      background: var(--bg-card); border: 1px solid var(--border-soft);
-      border-radius: 16px; box-shadow: var(--shadow-card);
+    /* Desktop Instagram Left Rail */
+    @media (min-width: 900px) {
+      body { padding-left: 76px !important; padding-bottom: 0 !important; }
+      .mobile-dock, .view-tabs { display: none !important; }
+      header {
+        position: fixed !important; top: 0; left: 0; bottom: 0; right: auto !important;
+        width: 76px !important; height: 100vh !important;
+        border-right: 1px solid var(--ig-border) !important; border-bottom: none !important;
+      }
+      .header-inner {
+        flex-direction: column !important; justify-content: flex-start !important;
+        padding: 16px 10px !important; gap: 14px !important; overflow: visible !important;
+      }
+      .brand-title, .brand-dot { display: none; }
+      header nav, #mainNav, #navControls {
+        flex-direction: column !important; max-width: 100% !important; overflow: visible !important;
+      }
     }
-    .view-tab {
-      flex: 1; height: 42px; border: none; border-radius: 12px;
-      background: transparent; color: var(--text-muted);
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.18s ease;
-    }
-    .view-tab:hover { background: var(--bg-subtle); color: var(--text-main); }
-    .view-tab.active { background: var(--accent); color: #fff; box-shadow: 0 6px 14px rgba(29, 59, 139, 0.25); }
-    .view-tab svg { width: 20px; height: 20px; stroke-width: 2; }
 
-    /* Mobile Dock */
+    /* Mobile Bottom Instagram Dock */
     .mobile-dock {
-      display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
-      background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-      backdrop-filter: blur(14px); border-top: 1px solid var(--border-soft);
-      padding: 0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
-      justify-content: space-around;
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
+      height: 56px; background: var(--ig-bg); border-top: 1px solid var(--ig-border);
+      padding: 0 8px calc(0px + env(safe-area-inset-bottom));
+      align-items: center; justify-content: space-around;
     }
     .dock-btn {
-      width: 46px; height: 42px; border: none; border-radius: 12px;
-      background: transparent; color: var(--text-muted);
+      width: 44px; height: 44px; border: none; border-radius: 12px;
+      background: transparent; color: var(--ig-text); font-size: 1.15rem;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .dock-btn.active { background: var(--ig-subtle); transform: scale(1.06); }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 1.2rem 1rem 2rem; }
+
+    /* Centered Icon Tabs (Tablet/Small Desktop) */
+    .view-tabs {
+      display: flex; gap: 6px; padding: 6px; margin: 0 auto 1.25rem; max-width: 340px;
+      background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px;
+    }
+    .view-tab {
+      flex: 1; height: 40px; border: none; border-radius: 11px;
+      background: transparent; color: var(--ig-muted);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .dock-btn.active { background: var(--accent); color: #fff; }
-    @media (max-width: 720px) {
-      .view-tabs { display: none; }
-      .mobile-dock { display: flex; }
-    }
-    @media (min-width: 721px) { body { padding-bottom: 0; } }
+    .view-tab.active { background: var(--ig-text); color: var(--ig-bg); }
+    .view-tab svg { width: 19px; height: 19px; stroke-width: 2; }
 
     /* Search */
-    .search-box { max-width: 640px; margin: 0 auto 1.25rem; position: relative; }
+    .search-box { max-width: 620px; margin: 0 auto 1.2rem; }
     .search-box input {
-      width: 100%; padding: 0.8rem 1.05rem;
-      border-radius: 14px; border: 1px solid var(--border-soft);
-      background: var(--bg-card); color: var(--text-main);
+      width: 100%; padding: 0.78rem 1rem; border-radius: 14px;
+      border: 1px solid var(--ig-border); background: var(--ig-surface); color: var(--ig-text);
       font-family: inherit; font-size: 0.9rem; outline: none;
-      box-shadow: var(--shadow-card);
     }
-    .search-box input:focus { border-color: var(--accent); }
+    .search-box input:focus { border-color: var(--ig-accent); }
 
     /* Subjects */
-    .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1.4rem; }
+    .subject-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 0.75rem; margin-bottom: 1.35rem; }
     .sub-tile {
-      background: var(--bg-card); border: 1px solid var(--border-soft);
-      border-radius: 14px; padding: 0.95rem; cursor: pointer;
-      box-shadow: var(--shadow-card); transition: transform 0.18s ease, border-color 0.18s ease;
+      background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 14px;
+      padding: 0.9rem; cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    .sub-tile:hover { transform: translateY(-3px); border-color: var(--accent); }
-    .sub-tile h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.15rem; }
-    .sub-tile p { font-size: 0.74rem; color: var(--text-muted); }
+    .sub-tile:hover { transform: translateY(-2px); border-color: var(--ig-text); }
+    .sub-tile h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.12rem; }
+    .sub-tile p { font-size: 0.73rem; color: var(--ig-muted); }
 
-    /* Admin Queue: hidden unless items exist */
+    /* Admin Queue: hidden when empty */
     #adminPanel {
-      display: none; background: var(--bg-card);
-      border: 1px solid #F59E0B; border-left: 4px solid #F59E0B;
-      border-radius: 14px; padding: 1rem 1.15rem; margin-bottom: 1.25rem;
+      display: none; background: var(--ig-surface); border: 1px solid #F59E0B;
+      border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.2rem;
     }
+    #adminPanel:has(#pendingList:empty) { display: none !important; }
     .pending-item {
-      background: var(--bg-subtle); border-radius: 10px; padding: 0.75rem 0.9rem;
-      margin-top: 0.6rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+      background: var(--ig-subtle); border-radius: 10px; padding: 0.7rem 0.85rem;
+      margin-top: 0.55rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
     }
-    .btn-approve { background: #16A34A; }
-    .btn-reject { background: #DC2626; }
 
-    /* Cards */
-    .section-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    h2 { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.01em; }
+    /* Sections & Cards */
+    .section-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.95rem; }
+    h2 { font-size: 1.18rem; font-weight: 700; }
     .filters { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .filter-btn {
-      background: var(--bg-card); border: 1px solid var(--border-soft); color: var(--text-muted);
-      padding: 0.32rem 0.78rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      background: var(--ig-surface); border: 1px solid var(--ig-border); color: var(--ig-muted);
+      padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
     }
-    .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .filter-btn.active, .filter-btn:hover { background: var(--ig-text); color: var(--ig-bg); border-color: var(--ig-text); }
 
-    .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 1rem; }
+    .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.95rem; }
     .quote-card, .book-card {
-      background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 16px;
-      padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;
-      box-shadow: var(--shadow-card); transition: transform 0.2s ease, box-shadow 0.2s ease;
+      background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px;
+      padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .quote-card:hover, .book-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-    .quote-text { font-family: 'Lora', serif; font-size: 0.98rem; font-style: italic; margin-bottom: 0.95rem; }
-    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-soft); padding-top: 0.65rem; font-size: 0.78rem; color: var(--text-muted); }
+    .quote-card:hover, .book-card:hover { transform: translateY(-2px); border-color: var(--ig-muted); }
+    .quote-text { font-family: 'Lora', serif; font-size: 0.96rem; font-style: italic; margin-bottom: 0.9rem; }
+    .quote-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ig-border); padding-top: 0.6rem; font-size: 0.78rem; color: var(--ig-muted); }
 
-    .book-badge { display: inline-block; background: var(--bg-subtle); color: var(--accent); font-size: 0.72rem; padding: 0.2rem 0.65rem; border-radius: 999px; margin-bottom: 0.55rem; font-weight: 700; }
-    .book-title { font-size: 1.04rem; font-weight: 700; margin-bottom: 0.2rem; }
-    .book-author { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.5rem; }
-    .book-desc { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 1rem; }
-    .btn-pdf { display: block; text-align: center; background: var(--accent); color: #fff; text-decoration: none; padding: 0.62rem 0.9rem; border-radius: 11px; font-weight: 600; font-size: 0.83rem; }
+    .book-badge { display: inline-block; background: var(--ig-subtle); color: var(--ig-navy); font-size: 0.72rem; padding: 0.2rem 0.65rem; border-radius: 999px; margin-bottom: 0.5rem; font-weight: 700; }
+    body.dark-mode .book-badge { color: #93C5FD; }
+    .book-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .book-author { font-size: 0.77rem; color: var(--ig-muted); margin-bottom: 0.45rem; }
+    .book-desc { font-size: 0.82rem; color: var(--ig-muted); margin-bottom: 0.95rem; }
+    .btn-pdf { display: block; text-align: center; background: var(--ig-text); color: var(--ig-bg); text-decoration: none; padding: 0.6rem 0.9rem; border-radius: 11px; font-weight: 600; font-size: 0.82rem; }
+
+    .btn {
+      background: var(--ig-text); color: var(--ig-bg); border: none;
+      padding: 0.46rem 0.85rem; border-radius: 999px; font-family: inherit;
+      font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-approve { background: #16A34A; color: #fff; }
+    .btn-reject { background: #DC2626; color: #fff; }
+    .copy-btn {
+      background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border);
+      padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
 
     /* Info Sections */
-    .info-section { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 18px; padding: 1.4rem; box-shadow: var(--shadow-card); }
-    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.85rem; margin-top: 1rem; }
-    .info-tile { background: var(--bg-subtle); padding: 1rem; border-radius: 13px; }
-    .info-tile h4 { font-size: 0.9rem; margin-bottom: 0.25rem; }
-    .info-tile p { font-size: 0.8rem; color: var(--text-muted); }
+    .info-section { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.3rem; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
+    .info-tile { background: var(--ig-bg); border: 1px solid var(--ig-border); padding: 0.95rem; border-radius: 13px; }
+    .info-tile h4 { font-size: 0.88rem; margin-bottom: 0.3rem; }
+    .info-tile p { font-size: 0.8rem; color: var(--ig-muted); }
 
     /* Modals & Full-screen Sheets */
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); backdrop-filter: blur(5px); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
-    .modal-box { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-soft); border-radius: 18px; max-width: 480px; width: 100%; padding: 1.4rem; position: relative; max-height: 90vh; overflow-y: auto; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); z-index: 200; justify-content: center; align-items: center; padding: 1rem; }
+    .modal-box { background: var(--ig-bg); color: var(--ig-text); border: 1px solid var(--ig-border); border-radius: 18px; max-width: 480px; width: 100%; padding: 1.35rem; position: relative; max-height: 90vh; overflow-y: auto; }
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; }
-    .form-group { margin-bottom: 0.9rem; }
-    .form-group label { display: block; font-size: 0.8rem; margin-bottom: 0.3rem; font-weight: 600; }
-    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.6rem; border: 1px solid var(--border-soft); border-radius: 10px; font-family: inherit; background: var(--bg-body); color: var(--text-main); }
-    .google-btn { width: 100%; background: #fff; color: #111; border: 1px solid #CBD5E1; padding: 0.65rem; border-radius: 10px; font-weight: 600; cursor: pointer; margin-bottom: 0.9rem; }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-group label { display: block; font-size: 0.79rem; margin-bottom: 0.28rem; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.58rem; border: 1px solid var(--ig-border); border-radius: 10px; font-family: inherit; background: var(--ig-surface); color: var(--ig-text); }
+    .google-btn { width: 100%; background: #fff; color: #111; border: 1px solid #CBD5E1; padding: 0.62rem; border-radius: 10px; font-weight: 600; cursor: pointer; margin-bottom: 0.85rem; }
 
     .modal-overlay.r24-full { padding: 0; align-items: stretch; justify-content: center; }
     .modal-overlay.r24-full .modal-box { width: 100vw; max-width: 960px; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; display: flex; flex-direction: column; }
     @media (min-width: 900px) {
       .modal-overlay.r24-full { padding: 14px; align-items: center; }
       .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
+    }
+
+    /* Floating AI Tutor as clean symbol circle */
+    [id*="tutor" i], [class*="tutor" i] {
+      bottom: 68px !important; right: 14px !important;
+      width: 46px !important; height: 46px !important;
+      border-radius: 999px !important; padding: 0 !important; font-size: 0 !important;
+      background: var(--ig-text) !important; color: var(--ig-bg) !important;
+    }
+    [id*="tutor" i]::after, [class*="tutor" i]::after { content: "✦"; font-size: 19px; line-height: 1; }
+    @media (min-width: 900px) {
+      [id*="tutor" i], [class*="tutor" i] { bottom: 20px !important; right: 20px !important; }
     }
   </style>
 </head>
@@ -250,7 +294,7 @@
     <div class="header-inner">
       <a href="#" class="brand-wrap" onclick="switchView('books'); return false;" title="Read24x7">
         <div class="brand-mark">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
@@ -327,14 +371,14 @@
         </div>
         <div class="info-tile">
           <h4>Calls</h4>
-          <div style="display:flex;gap:0.4rem;">
+          <div style="display:flex;gap:8px;">
             <button type="button" class="icon-btn" onclick="triggerSupportCall(false)" title="Audio Call" aria-label="Audio Call">📞</button>
             <button type="button" class="icon-btn" onclick="triggerSupportCall(true)" title="Video Call" aria-label="Video Call">🎥</button>
           </div>
         </div>
         <div class="info-tile">
           <h4>Policies</h4>
-          <div style="display:flex;gap:0.4rem;">
+          <div style="display:flex;gap:8px;">
             <button type="button" class="icon-btn" onclick="openPolicy('guidelines')" title="Rules" aria-label="Rules">📋</button>
             <button type="button" class="icon-btn" onclick="openPolicy('privacy')" title="Privacy" aria-label="Privacy">🔒</button>
           </div>
@@ -344,10 +388,10 @@
   </main>
 
   <div class="mobile-dock" role="tablist">
-    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" aria-label="PDFs">📚</button>
-    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" aria-label="Quotes">❝</button>
-    <button type="button" class="dock-btn" data-view="about" onclick="switchView('about')" aria-label="About">ℹ</button>
-    <button type="button" class="dock-btn" data-view="support" onclick="switchView('support')" aria-label="Support">🎧</button>
+    <button type="button" class="dock-btn active" data-view="books" onclick="switchView('books')" title="PDFs" aria-label="PDFs">📚</button>
+    <button type="button" class="dock-btn" data-view="quotes" onclick="switchView('quotes')" title="Quotes" aria-label="Quotes">❝</button>
+    <button type="button" class="dock-btn" data-view="about" onclick="switchView('about')" title="About" aria-label="About">ℹ</button>
+    <button type="button" class="dock-btn" data-view="support" onclick="switchView('support')" title="Support" aria-label="Support">🎧</button>
   </div>
 
   <div id="modalsRoot"></div>
@@ -355,7 +399,7 @@
     <div class="modal-box">
       <span class="close-modal" onclick="document.getElementById('policyModal').style.display='none'">&times;</span>
       <h3 id="policyTitle" style="margin-bottom:0.6rem;">Policy</h3>
-      <p id="policyBody" style="font-size:0.85rem;color:var(--text-muted);white-space:pre-line;"></p>
+      <p id="policyBody" style="font-size:0.85rem;color:var(--ig-muted);white-space:pre-line;"></p>
     </div>
   </div>
 
@@ -390,7 +434,31 @@
       document.getElementById('policyBody').innerText = data[type].b;
       document.getElementById('policyModal').style.display = 'flex';
     }
+
+    (() => {
+      const map = [
+        ['exam', '🏛'], ['leader', '🏆'], ['save', '🔖'], ['add', '＋'],
+        ['logout', '⎋'], ['bot', '✦'], ['msg', '✈'], ['status', '♡']
+      ];
+      const applySymbols = () => {
+        document.querySelectorAll('header nav button, header nav a, #navControls button, #navControls a').forEach(el => {
+          if (el.dataset.symDone) return;
+          const label = (el.textContent || el.title || el.getAttribute('aria-label') || '').trim().toLowerCase();
+          if (!label) return;
+          el.title = label;
+          const hit = map.find(([k]) => label.includes(k));
+          if (hit && !el.querySelector('svg')) {
+            el.textContent = hit[1];
+            el.style.fontSize = '15px';
+          }
+          el.dataset.symDone = '1';
+        });
+      };
+      new MutationObserver(applySymbols).observe(document.documentElement, { childList: true, subtree: true });
+      applySymbols();
+    })();
   </script>
+
   <script type="module" src="/security-guard.js"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/social.js"></script>
@@ -408,7 +476,7 @@
       btn.title = 'Install';
       btn.setAttribute('aria-label', 'Install');
       btn.textContent = '⬇';
-      btn.style.cssText = 'position:fixed;bottom:84px;right:16px;z-index:180;background:var(--accent);color:#fff;border:none;';
+      btn.style.cssText = 'position:fixed;bottom:76px;left:14px;z-index:180;background:var(--ig-text);color:var(--ig-bg);border:none;font-size:15px;';
       btn.onclick = async () => { btn.remove(); deferredPrompt.prompt(); await deferredPrompt.userChoice; };
       document.body.appendChild(btn);
     });

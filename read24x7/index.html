@@ -331,6 +331,17 @@
     .form-group label { display: block; font-size: 0.8rem; margin-bottom: 0.3rem; font-weight: 600; }
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.62rem; border: 1.5px solid var(--border-soft); border-radius: 8px; font-family: 'Poppins', sans-serif; background: var(--bg-body); color: var(--text-main); }
     .google-btn { width: 100%; background: #fff; color: #333; border: 1.5px solid #D1D5DB; padding: 0.68rem; border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
+
+    /* Full-screen Instagram-style overlays (Messages, Profiles, Groups) */
+    .modal-overlay.r24-full { padding: 0; align-items: stretch; justify-content: center; }
+    .modal-overlay.r24-full .modal-box {
+      width: 100vw; max-width: 960px; height: 100dvh; max-height: 100dvh;
+      border-radius: 0; margin: 0; display: flex; flex-direction: column;
+    }
+    @media (min-width: 900px) {
+      .modal-overlay.r24-full { padding: 14px; align-items: center; }
+      .modal-overlay.r24-full .modal-box { height: 92dvh; border-radius: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -371,17 +382,6 @@
       <button type="button" class="view-tab" data-view="quotes" onclick="switchView('quotes')">Quotes</button>
       <button type="button" class="view-tab" data-view="info" onclick="switchView('info')">About &amp; Support</button>
     </div>
-
-  <!--  <div class="hero-banner" data-pane="all">
-      <div class="hero-badge">Read24x7 Smart Study Hub</div>
-      <h1>Your Success <span>Starts Here</span></h1>
-      <p style="font-size:0.9rem; opacity:0.92;">Daily Bilingual Short Notes, Timeless Quotes &amp; Free Practice Quizzes</p>
-      <div class="hero-pills">
-        <span class="hero-pill">SSC CGL &amp; CHSL</span>
-        <span class="hero-pill">Railway &amp; State Exams</span>
-        <span class="hero-pill">Daily Current Affairs</span>
-      </div>
-    </div> -->
 
     <div class="subject-cards" data-pane="all books">
       <div class="sub-tile t-peach" onclick="selectSubject('History')"><h4>History</h4><p>Ancient, Medieval &amp; Modern</p></div>
@@ -563,6 +563,7 @@
   <script type="module" src="./features.js"></script>
   <script type="module" src="./groups.js"></script>
   <script type="module" src="./call.js"></script>
+  <script type="module" src="./r24-insta-shell.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');

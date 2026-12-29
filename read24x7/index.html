@@ -110,13 +110,14 @@
     header nav::-webkit-scrollbar, header #navControls::-webkit-scrollbar { display: none; }
 
     header nav button, header nav a, header #navControls button, header #navControls a, .icon-btn {
-      position: relative; width: 34px; height: 34px; min-width: 34px; max-width: 34px;
-      padding: 0; border-radius: 9px; background: var(--ig-subtle); color: var(--ig-text);
-      border: 1px solid var(--ig-border); display: inline-flex; align-items: center;
-      justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none;
-      font-size: 0; line-height: 0; overflow: hidden; white-space: nowrap;
+      position: relative; width: auto !important; min-width: 34px !important; max-width: 96px !important;
+      height: 34px !important; padding: 0 8px !important; border-radius: 9px;
+      background: var(--ig-subtle); color: var(--ig-text); border: 1px solid var(--ig-border);
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      flex-shrink: 0; cursor: pointer; text-decoration: none;
+      font-size: 12px !important; line-height: 1 !important; overflow: hidden; white-space: nowrap;
     }
-    header nav svg, header #navControls svg, .icon-btn svg { width: 17px; height: 17px; }
+    header nav svg, header #navControls svg, .icon-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 
     @media (min-width: 900px) {
       body { padding-left: 76px; padding-bottom: 0; }
@@ -126,9 +127,10 @@
         width: 76px; height: 100vh;
         border-right: 1px solid var(--ig-border); border-bottom: none;
       }
-      .header-inner { flex-direction: column; justify-content: flex-start; padding: 12px 8px; gap: 10px; overflow-y: auto; overflow-x: hidden; }
+      .header-inner { flex-direction: column; justify-content: flex-start; padding: 12px 6px; gap: 10px; overflow-y: auto; overflow-x: hidden; }
       .brand-title, .brand-dot { display: none; }
       header nav, header #navControls { flex-direction: column; max-width: 100%; overflow: visible; }
+      header nav button, header nav a, header #navControls button, header #navControls a { max-width: 64px !important; font-size: 10px !important; padding: 0 5px !important; }
     }
 
     /* Mobile Dock */
@@ -437,23 +439,29 @@
 
     (() => {
       const lockDirectScreen = () => {
-        const candidates = Array.from(document.body.children).filter(el => {
-          if (['HEADER', 'MAIN', 'SCRIPT', 'STYLE'].includes(el.tagName)) return false;
-          const txt = el.textContent || '';
-          return txt.includes('Read24x7 Direct') || txt.includes('Search readers or groups');
+        const all = Array.from(document.querySelectorAll('div, section, aside'));
+        const hits = all.filter(el => {
+          if (el.closest('header, main')) return false;
+          const t = el.textContent || '';
+          if (!t.includes('Read24x7 Direct')) return false;
+          const cs = getComputedStyle(el);
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 80;
         });
 
-        const visibleDm = candidates.find(el => {
-          const cs = getComputedStyle(el);
-          return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 50;
-        });
+        let target = null;
+        for (const el of hits) {
+          if (!hits.some(other => other !== el && other.contains(el))) {
+            target = el;
+            break;
+          }
+        }
 
         document.querySelectorAll('.r24-ig-dm-lock').forEach(el => {
-          if (el !== visibleDm) el.classList.remove('r24-ig-dm-lock');
+          if (el !== target) el.classList.remove('r24-ig-dm-lock');
         });
 
-        if (visibleDm) {
-          visibleDm.classList.add('r24-ig-dm-lock');
+        if (target) {
+          target.classList.add('r24-ig-dm-lock');
           document.documentElement.classList.add('r24-direct-active');
         } else {
           document.documentElement.classList.remove('r24-direct-active');

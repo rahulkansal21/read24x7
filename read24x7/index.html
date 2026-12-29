@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Read24x7 — Daily Study Notes, Quotes &amp; Free Book Library</title>
   <link rel="icon" href="/icon.png" type="image/png" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#D92B2B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -557,16 +557,16 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
   </script>
-  <script type="module" src="./security-guard.js"></script>
-  <script type="module" src="./app.js"></script>
-  <script type="module" src="./social.js"></script>
-  <script type="module" src="./features.js"></script>
-  <script type="module" src="./groups.js"></script>
-  <script type="module" src="./call.js"></script>
-  <script type="module" src="./r24-insta-shell.js"></script>
+  <script type="module" src="/security-guard.js"></script>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/social.js"></script>
+  <script type="module" src="/features.js"></script>
+  <script type="module" src="/groups.js"></script>
+  <script type="module" src="/call.js"></script>
+  <script type="module" src="/r24-insta-shell.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+      navigator.serviceWorker.register('/sw.js');
     }
     let deferredPrompt;
     window.addEventListener('beforeinstallprompt', (e) => {

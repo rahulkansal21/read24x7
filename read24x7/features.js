@@ -533,12 +533,15 @@ function stopRingtone() {
 }
 
 const DISMISSED_CALLS_KEY = "r24_dismissed_calls_v1";
+const SESSION_BOOT_TS = Date.now();
 const MAX_DM_RING_AGE_MS = 90 * 1000;
-const MAX_GROUP_CALL_AGE_MS = 2 * 60 * 60 * 1000;
+const MAX_GROUP_CALL_AGE_MS = 30 * 60 * 1000;
 
 function getDismissedCalls() {
   try {
-    return new Set(JSON.parse(sessionStorage.getItem(DISMISSED_CALLS_KEY) || "[]"));
+    const s = JSON.parse(sessionStorage.getItem(DISMISSED_CALLS_KEY) || "[]");
+    const l = JSON.parse(localStorage.getItem(DISMISSED_CALLS_KEY) || "[]");
+    return new Set([...s, ...l].map(String));
   } catch {
     return new Set();
   }
@@ -548,9 +551,17 @@ function markCallDismissed(callId) {
   if (!callId) return;
   const set = getDismissedCalls();
   set.add(String(callId));
-  try {
-    sessionStorage.setItem(DISMISSED_CALLS_KEY, JSON.stringify([...set].slice(-100)));
-  } catch (_) {}
+  const list = [...set].slice(-200);
+  try { sessionStorage.setItem(DISMISSED_CALLS_KEY, JSON.stringify(list)); } catch (_) {}
+  try { localStorage.setItem(DISMISSED_CALLS_KEY, JSON.stringify(list)); } catch (_) {}
+}
+
+function isStaleCallDoc(data, maxAgeMs) {
+  if (!data) return true;
+  if (data.status && data.status !== "ringing" && data.status !== "active") return true;
+  const ts = Number(data.createdAt || 0);
+  if (!ts) return true;
+  return (Date.now() - ts) > maxAgeMs;
 }
 
 const callState = {
@@ -693,7 +704,7 @@ async function cleanupDmCall(remoteUpdate = false) {
   document.getElementById('r24CallModal').style.display = 'none';
 }
 
-async function cleanupGroupCall() {
+async function cleanupGroupCall(remoteUpdate = true) {
   stopRingtone();
   const me = auth.currentUser;
   if (groupCallState.callId) markCallDismissed(groupCallState.callId);
@@ -703,10 +714,12 @@ async function cleanupGroupCall() {
       { status: "left" },
       { merge: true }
     ).catch(() => {});
-    await updateDoc(
-      doc(db, "study_groups", groupCallState.groupId, "calls", groupCallState.callId),
-      { status: "ended", endedAt: Date.now() }
-    ).catch(() => {});
+    if (remoteUpdate) {
+      await updateDoc(
+        doc(db, "study_groups", groupCallState.groupId, "calls", groupCallState.callId),
+        { status: "ended", endedAt: Date.now() }
+      ).catch(() => {});
+    }
   }
   groupCallState.unsubPeers?.(); groupCallState.unsubPeers = null;
   groupCallState.peerCleanups.forEach(fn => { try { fn(); } catch (_) {} });
@@ -726,7 +739,7 @@ async function cleanupGroupCall() {
 }
 
 async function cleanupAllCalls(remoteUpdate = false) {
-  if (groupCallState.callId) await cleanupGroupCall();
+  if (groupCallState.callId) await cleanupGroupCall(remoteUpdate);
   await cleanupDmCall(remoteUpdate);
 }
 
@@ -889,8 +902,7 @@ function watchIncomingDmCalls(user) {
       snap.docChanges().forEach((ch) => {
         if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
         const d = ch.doc.data();
-        if (!d?.offer || dismissed.has(ch.doc.id)) return;
-        if (d.createdAt && (Date.now() - Number(d.createdAt)) > MAX_DM_RING_AGE_MS) return;
+        if (!d?.offer || dismissed.has(ch.doc.id) || isStaleCallDoc(d, MAX_DM_RING_AGE_MS)) return;
         window._r24PendingCall = { chatId, snap: ch.doc };
         setCallUiState({
           peer: d.callerName || `@${peer.username || "User"}`,
@@ -945,7 +957,6 @@ window.R24Call = {
         createdAt: Date.now()
       });
 
-      // Re-bind candidate subcollections to the real callRef.id
       callState.unsubRemoteCand?.();
       const candCol = collection(db, "chats", chatId, "calls", callRef.id, "callerCandidates");
       const remoteCandCol = collection(db, "chats", chatId, "calls", callRef.id, "calleeCandidates");
@@ -1056,6 +1067,7 @@ window.R24Call = {
     const me = auth.currentUser;
     if (!me) return alert("Pehle Google login karein.");
     stopRingtone();
+    groupCallState.unsubPeers?.(); groupCallState.unsubPeers = null;
     groupCallState.groupId = groupId;
     groupCallState.callId = callId;
     groupCallState.isVideo = Boolean(isVideo);
@@ -1072,9 +1084,18 @@ window.R24Call = {
 
     const peersCol = collection(db, "study_groups", groupId, "calls", callId, "peers");
     groupCallState.unsubPeers = onSnapshot(peersCol, (snap) => {
-      snap.docs.forEach((d) => {
-        const p = d.data();
-        if (!p?.uid || p.uid === me.uid || p.status === "left") return;
+      snap.docChanges().forEach((ch) => {
+        const p = ch.doc.data();
+        if (!p?.uid || p.uid === me.uid) return;
+        if (ch.type === "removed" || p.status === "left") {
+          groupCallState.peers.get(p.uid)?.close();
+          groupCallState.peers.delete(p.uid);
+          groupCallState.tiles.delete(p.uid);
+          groupCallState.peerCleanups.get(p.uid)?.();
+          groupCallState.peerCleanups.delete(p.uid);
+          renderGroupTiles();
+          return;
+        }
         attachGroupMeshPeer(groupId, callId, p.uid, p.name || "Member", me.uid < p.uid);
       });
     });
@@ -1096,8 +1117,8 @@ window.R24Call = {
         snap.docChanges().forEach((ch) => {
           if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
           const d = ch.doc.data();
-          if (!d || d.hostUid === user.uid || dismissed.has(ch.doc.id)) return;
-          if (d.createdAt && (Date.now() - Number(d.createdAt)) > MAX_GROUP_CALL_AGE_MS) return;
+          if (!d || d.hostUid === user.uid || dismissed.has(ch.doc.id) || isStaleCallDoc(d, MAX_GROUP_CALL_AGE_MS)) return;
+          if (Number(d.createdAt || 0) < SESSION_BOOT_TS - (5 * 60 * 1000)) return;
           window._r24PendingGroupCall = { groupId: g.id, callId: ch.doc.id, groupName: g.name || "Study Group", isVideo: Boolean(d.isVideo) };
           setCallUiState({ peer: `${g.name || "Group"} (${d.groupName || "Call"})`, status: "Incoming group call...", isVideo: Boolean(d.isVideo), incoming: true });
           startRingtone(true);
@@ -1116,8 +1137,9 @@ document.getElementById('r24AcceptCallBtn')?.addEventListener('click', () => {
     return;
   }
   if (window._r24PendingCall) {
-    window.R24Call.acceptIncoming(window._r24PendingCall.chatId, window._r24PendingCall.snap);
+    const pending = window._r24PendingCall;
     window._r24PendingCall = null;
+    window.R24Call.acceptIncoming(pending.chatId, pending.snap);
   }
 });
 
@@ -1127,7 +1149,15 @@ document.getElementById('r24RejectCallBtn')?.addEventListener('click', async () 
   window._r24PendingGroupCall = null;
   window._r24PendingCall = null;
 
-  if (pendingGroup?.callId) markCallDismissed(pendingGroup.callId);
+  if (pendingGroup?.callId) {
+    markCallDismissed(pendingGroup.callId);
+    if (pendingGroup.groupId) {
+      await updateDoc(
+        doc(db, "study_groups", pendingGroup.groupId, "calls", pendingGroup.callId),
+        { status: "ended", endedAt: Date.now() }
+      ).catch(() => {});
+    }
+  }
   if (pendingDm?.snap) {
     markCallDismissed(pendingDm.snap.id);
     await updateDoc(pendingDm.snap.ref, { status: "declined", endedAt: Date.now() }).catch(() => {});
@@ -1172,31 +1202,113 @@ document.getElementById('r24CamBtn')?.addEventListener('click', (e) => {
   e.target.innerText = track.enabled ? 'Cam Off' : 'Cam On';
 });
 
-document.getElementById('r24FlipBtn')?.addEventListener('click', async () => {
-  callState.facingMode = callState.facingMode === "user" ? "environment" : "user";
-  const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: callState.facingMode }, audio: false });
-  const newTrack = newStream.getVideoTracks()[0];
+let r24FlipInFlight = false;
 
-  if (groupCallState.localStream && groupCallState.peers.size) {
-    for (const pc of groupCallState.peers.values()) {
-      const sender = pc.getSenders().find(s => s.track?.kind === "video");
-      if (sender && newTrack) await sender.replaceTrack(newTrack);
-    }
-    const oldTrack = groupCallState.localStream.getVideoTracks()[0];
-    if (oldTrack) { oldTrack.stop(); groupCallState.localStream.removeTrack(oldTrack); }
-    groupCallState.localStream.addTrack(newTrack);
-    groupCallState.tiles.set('local', { label: 'You', stream: groupCallState.localStream, isVideo: true });
-    renderGroupTiles();
+document.getElementById('r24FlipBtn')?.addEventListener('click', async () => {
+  if (r24FlipInFlight) return;
+
+  const isGroupCall = Boolean(groupCallState.localStream || groupCallState.callId);
+  const activeStream = isGroupCall ? groupCallState.localStream : callState.localStream;
+  if (!activeStream) return;
+
+  const currentVideoTrack = activeStream.getVideoTracks()[0];
+  if (!currentVideoTrack) {
+    alert("Is call mein active video track nahi hai.");
     return;
   }
 
-  if (callState.pc && callState.localStream) {
-    const sender = callState.pc.getSenders().find(s => s.track?.kind === "video");
-    if (sender && newTrack) await sender.replaceTrack(newTrack);
-    const oldTrack = callState.localStream.getVideoTracks()[0];
-    if (oldTrack) { oldTrack.stop(); callState.localStream.removeTrack(oldTrack); }
-    callState.localStream.addTrack(newTrack);
-    document.getElementById('r24LocalVideo').srcObject = callState.localStream;
+  r24FlipInFlight = true;
+  const wasCamEnabled = currentVideoTrack.enabled;
+  const currentSettings = currentVideoTrack.getSettings?.() || {};
+  const nextFacing = callState.facingMode === "user" ? "environment" : "user";
+  let newStream = null;
+
+  try {
+    try {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+    } catch (_) {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === "videoinput");
+      if (cams.length < 2) {
+        alert("Sirf 1 hi camera mila — flip karne ke liye second camera chahiye.");
+        return;
+      }
+
+      const currentIdx = cams.findIndex(c => c.deviceId && c.deviceId === currentSettings.deviceId);
+      const nextCam = currentIdx >= 0
+        ? cams[(currentIdx + 1) % cams.length]
+        : cams.find(c => c.deviceId && c.deviceId !== currentSettings.deviceId);
+
+      if (!nextCam?.deviceId || nextCam.deviceId === currentSettings.deviceId) {
+        alert("Doosra camera switch nahi ho paya.");
+        return;
+      }
+
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: nextCam.deviceId }, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+    }
+
+    const newTracks = newStream.getVideoTracks();
+    const newTrack = newTracks[0];
+    if (!newTrack) throw new Error("No video track in new stream");
+
+    newTracks.slice(1).forEach(t => t.stop());
+    newTrack.enabled = wasCamEnabled;
+
+    const pcs = isGroupCall
+      ? [...groupCallState.peers.values()]
+      : (callState.pc ? [callState.pc] : []);
+
+    let replacedAny = false;
+    for (const pc of pcs) {
+      const sender = pc.getSenders().find(s => s.track?.kind === "video");
+      if (sender) {
+        await sender.replaceTrack(newTrack);
+        replacedAny = true;
+      } else {
+        const transceiver = pc.getTransceivers?.().find(t => t.receiver?.track?.kind === "video");
+        if (transceiver?.sender) {
+          await transceiver.sender.replaceTrack(newTrack);
+          replacedAny = true;
+        } else {
+          pc.addTrack(newTrack, activeStream);
+          replacedAny = true;
+        }
+      }
+    }
+
+    activeStream.removeTrack(currentVideoTrack);
+    currentVideoTrack.stop();
+    activeStream.addTrack(newTrack);
+    callState.facingMode = nextFacing;
+
+    if (isGroupCall) {
+      groupCallState.isVideo = true;
+      groupCallState.tiles.set('local', { label: 'You', stream: activeStream, isVideo: true });
+      renderGroupTiles();
+    } else {
+      callState.isVideo = true;
+      const localVid = document.getElementById('r24LocalVideo');
+      if (localVid) {
+        localVid.srcObject = activeStream;
+        localVid.play?.().catch(() => {});
+      }
+    }
+
+    if (pcs.length > 0 && !replacedAny) {
+      console.warn("No RTCRtpSender with video track found to replace.");
+    }
+  } catch (err) {
+    newStream?.getTracks().forEach(t => t.stop());
+    console.warn("Flip camera failed:", err?.name || err);
+    alert(`Camera flip nahi ho paya (${err?.name || err?.message || "error"}).`);
+  } finally {
+    r24FlipInFlight = false;
   }
 });
 

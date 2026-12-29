@@ -532,6 +532,27 @@ function stopRingtone() {
   if (ringCtx) { ringCtx.close().catch(() => {}); ringCtx = null; }
 }
 
+const DISMISSED_CALLS_KEY = "r24_dismissed_calls_v1";
+const MAX_DM_RING_AGE_MS = 90 * 1000;
+const MAX_GROUP_CALL_AGE_MS = 2 * 60 * 60 * 1000;
+
+function getDismissedCalls() {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(DISMISSED_CALLS_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function markCallDismissed(callId) {
+  if (!callId) return;
+  const set = getDismissedCalls();
+  set.add(String(callId));
+  try {
+    sessionStorage.setItem(DISMISSED_CALLS_KEY, JSON.stringify([...set].slice(-100)));
+  } catch (_) {}
+}
+
 const callState = {
   pc: null,
   localStream: null,
@@ -646,9 +667,10 @@ function renderGroupTiles() {
 
 async function cleanupDmCall(remoteUpdate = false) {
   stopRingtone();
+  if (callState.callId) markCallDismissed(callState.callId);
   if (remoteUpdate && callState.chatId && callState.callId) {
     try {
-      await updateDoc(doc(db, "chats", callState.chatId, "calls", callState.callId), { status: "ended" });
+      await updateDoc(doc(db, "chats", callState.chatId, "calls", callState.callId), { status: "ended", endedAt: Date.now() });
     } catch (_) {}
   }
   callState.unsubCall?.(); callState.unsubCall = null;
@@ -674,11 +696,16 @@ async function cleanupDmCall(remoteUpdate = false) {
 async function cleanupGroupCall() {
   stopRingtone();
   const me = auth.currentUser;
+  if (groupCallState.callId) markCallDismissed(groupCallState.callId);
   if (me && groupCallState.groupId && groupCallState.callId) {
     await setDoc(
       doc(db, "study_groups", groupCallState.groupId, "calls", groupCallState.callId, "peers", me.uid),
       { status: "left" },
       { merge: true }
+    ).catch(() => {});
+    await updateDoc(
+      doc(db, "study_groups", groupCallState.groupId, "calls", groupCallState.callId),
+      { status: "ended", endedAt: Date.now() }
     ).catch(() => {});
   }
   groupCallState.unsubPeers?.(); groupCallState.unsubPeers = null;
@@ -858,10 +885,12 @@ function watchIncomingDmCalls(user) {
       where("status", "==", "ringing")
     );
     const unsub = onSnapshot(qCalls, (snap) => {
+      const dismissed = getDismissedCalls();
       snap.docChanges().forEach((ch) => {
         if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
         const d = ch.doc.data();
-        if (!d?.offer) return;
+        if (!d?.offer || dismissed.has(ch.doc.id)) return;
+        if (d.createdAt && (Date.now() - Number(d.createdAt)) > MAX_DM_RING_AGE_MS) return;
         window._r24PendingCall = { chatId, snap: ch.doc };
         setCallUiState({
           peer: d.callerName || `@${peer.username || "User"}`,
@@ -1063,10 +1092,12 @@ window.R24Call = {
     myGroups.forEach(g => {
       const grpCallsQ = query(collection(db, "study_groups", g.id, "calls"), where("status", "==", "active"));
       const unsub = onSnapshot(grpCallsQ, (snap) => {
+        const dismissed = getDismissedCalls();
         snap.docChanges().forEach((ch) => {
           if (ch.type !== "added" || callState.callId || groupCallState.callId) return;
           const d = ch.doc.data();
-          if (!d || d.hostUid === user.uid) return;
+          if (!d || d.hostUid === user.uid || dismissed.has(ch.doc.id)) return;
+          if (d.createdAt && (Date.now() - Number(d.createdAt)) > MAX_GROUP_CALL_AGE_MS) return;
           window._r24PendingGroupCall = { groupId: g.id, callId: ch.doc.id, groupName: g.name || "Study Group", isVideo: Boolean(d.isVideo) };
           setCallUiState({ peer: `${g.name || "Group"} (${d.groupName || "Call"})`, status: "Incoming group call...", isVideo: Boolean(d.isVideo), incoming: true });
           startRingtone(true);
@@ -1091,10 +1122,15 @@ document.getElementById('r24AcceptCallBtn')?.addEventListener('click', () => {
 });
 
 document.getElementById('r24RejectCallBtn')?.addEventListener('click', async () => {
+  const pendingGroup = window._r24PendingGroupCall;
+  const pendingDm = window._r24PendingCall;
   window._r24PendingGroupCall = null;
-  if (window._r24PendingCall) {
-    await updateDoc(window._r24PendingCall.snap.ref, { status: "declined" }).catch(() => {});
-    window._r24PendingCall = null;
+  window._r24PendingCall = null;
+
+  if (pendingGroup?.callId) markCallDismissed(pendingGroup.callId);
+  if (pendingDm?.snap) {
+    markCallDismissed(pendingDm.snap.id);
+    await updateDoc(pendingDm.snap.ref, { status: "declined", endedAt: Date.now() }).catch(() => {});
   }
   cleanupAllCalls(false);
 });

@@ -567,7 +567,7 @@
     </div>
   </div>
 
-  <!-- Create Group Fallback Modal -->
+  <!-- Create Group Modal -->
   <div class="modal-overlay" id="r24GroupModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('r24GroupModal').style.display='none'" aria-label="Close">&times;</button>
@@ -695,7 +695,7 @@
       const next = list.filter(u => u.id !== id);
       localStorage.setItem('r24_user_uploads', JSON.stringify(next));
       renderUploadsViews();
-      renderProfileDashboard();
+      renderProfileDashboard(null);
     }
 
     function getUploadsForUser(userObj) {
@@ -714,7 +714,6 @@
         (targetName && (u.ownerName || '').toLowerCase() === targetName)
       );
 
-      // Also include public Firestore submissions if social.js exposes them
       const remote = (window.R24Social?.submissions || window.R24Social?.publicDocs || []).filter(d =>
         (targetUid && d.uid === targetUid) ||
         (targetEmail && (d.email || '').toLowerCase() === targetEmail)
@@ -946,19 +945,56 @@
     }
 
     function openCreateGroupFallback() {
+      const modal = document.getElementById('r24GroupModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        const inp = document.getElementById('r24GroupName');
+        if (inp) setTimeout(() => inp.focus(), 50);
+        return;
+      }
       const gApi = window.R24Groups || window.R24Social;
-      if (typeof gApi?.openCreateGroup === 'function') return gApi.openCreateGroup();
-      document.getElementById('r24GroupModal').style.display = 'flex';
+      if (typeof gApi?.openCreateGroup === 'function') gApi.openCreateGroup();
     }
-    function submitFallbackGroup(e) {
+
+    async function submitFallbackGroup(e) {
       e.preventDefault();
-      const name = document.getElementById('r24GroupName').value.trim();
-      const topic = document.getElementById('r24GroupTopic').value.trim();
+      const nameEl = document.getElementById('r24GroupName');
+      const topicEl = document.getElementById('r24GroupTopic');
+      const name = (nameEl?.value || '').trim();
+      const topic = (topicEl?.value || '').trim();
+      if (!name) return;
+
+      const me = getSessionUser() || {};
+      const groupObj = {
+        id: 'grp_' + Date.now(),
+        name,
+        topic: topic || 'General Study',
+        ownerUid: me.uid || '',
+        ownerEmail: me.email || '',
+        createdAt: new Date().toISOString()
+      };
+
       const list = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
-      list.push({ id: 'grp_' + Date.now(), name, topic });
+      list.unshift(groupObj);
       localStorage.setItem('r24_custom_groups', JSON.stringify(list));
+
+      try {
+        const api = window.R24Groups || window.R24Social;
+        const createFn = api?.createGroup || api?.addGroup || api?.saveGroup;
+        if (typeof createFn === 'function') {
+          await createFn.call(api, groupObj);
+        }
+      } catch (err) {
+        console.warn('Remote group sync skipped:', err);
+      }
+
+      window.dispatchEvent(new CustomEvent('r24:group-created', { detail: groupObj }));
+
+      if (nameEl) nameEl.value = '';
+      if (topicEl) topicEl.value = '';
       document.getElementById('r24GroupModal').style.display = 'none';
       renderUploadsViews();
+      renderProfileDashboard(null);
       alert('Study group "' + name + '" created.');
     }
 

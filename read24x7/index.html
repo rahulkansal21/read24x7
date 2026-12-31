@@ -218,6 +218,43 @@
       max-width: 520px; width: 100%; padding: 1.4rem; position: relative;
       max-height: 90vh; overflow-y: auto;
     }
+
+    /* Full-page IG-style Profile Dashboard */
+    #r24ProfileModal {
+      padding: 0;
+      background: var(--ig-bg);
+      align-items: stretch;
+      justify-content: stretch;
+    }
+    #r24ProfileModal .modal-box {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      border: none;
+      padding: 0;
+      background: var(--ig-bg);
+    }
+    .profile-page-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 1rem 2rem;
+    }
+    .profile-topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--ig-surface);
+      border-bottom: 1px solid var(--ig-border);
+      margin-bottom: 1rem;
+    }
+    .profile-back-btn {
+      background: var(--ig-subtle); color: var(--ig-text);
+      border: 1px solid var(--ig-border); border-radius: 999px;
+      padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+
     .close-modal { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer; background: transparent; border: none; color: inherit; }
     .form-group { margin-bottom: 0.85rem; }
     .form-group label { display: block; font-size: 0.79rem; margin-bottom: 0.28rem; font-weight: 600; }
@@ -225,20 +262,20 @@
 
     .profile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 0.85rem; border-bottom: 1px solid var(--ig-border); position: relative; }
     .profile-identity { display: flex; align-items: center; gap: 12px; }
-    .profile-avatar { width: 54px; height: 54px; border-radius: 999px; background: var(--ig-accent); color: #fff; font-weight: 800; font-size: 1.2rem; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+    .profile-avatar { width: 64px; height: 64px; border-radius: 999px; background: var(--ig-accent); color: #fff; font-weight: 800; font-size: 1.4rem; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
     .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .menu-3bar-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--ig-border); background: var(--ig-subtle); color: var(--ig-text); font-size: 1.15rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .menu-3bar-drawer {
       display: none; margin-top: 0.75rem; padding: 0.85rem; border-radius: 14px;
-      background: var(--ig-bg); border: 1px solid var(--ig-border);
+      background: var(--ig-surface); border: 1px solid var(--ig-border);
     }
     .menu-3bar-drawer.open { display: block; }
     .profile-actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 0.85rem 0; }
     .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 0.95rem; text-align: center; }
-    .profile-stat { background: var(--ig-bg); border: 1px solid var(--ig-border); border-radius: 12px; padding: 0.6rem; }
-    .profile-stat strong { display: block; font-size: 1rem; }
+    .profile-stat { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 12px; padding: 0.7rem; }
+    .profile-stat strong { display: block; font-size: 1.05rem; }
     .profile-stat span { font-size: 0.72rem; color: var(--ig-muted); }
-    .reels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 0.65rem; }
+    .reels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 0.65rem; }
     .reel-tile {
       aspect-ratio: 4 / 5; border-radius: 12px; padding: 0.65rem;
       background: var(--dm-wall); color: #F8FAFC;
@@ -401,76 +438,81 @@
 
   <div id="modalsRoot"></div>
 
-  <!-- IG-Style Profile Dashboard Modal -->
+  <!-- Full-Page IG-Style Profile Dashboard Modal (supports Own + Public User Profile) -->
   <div class="modal-overlay" id="r24ProfileModal">
     <div class="modal-box">
-      <button type="button" class="close-modal" onclick="closeProfileModal()" aria-label="Close">&times;</button>
+      <div class="profile-topbar">
+        <button type="button" class="profile-back-btn" onclick="closeProfileModal()">← Back</button>
+        <strong id="profTopTitle" style="font-size:0.95rem;">Profile</strong>
+        <button type="button" class="menu-3bar-btn" id="profMenuBtn" onclick="toggleProfileMenu()" title="Menu" aria-label="Menu">☰</button>
+      </div>
 
-      <div class="profile-top">
-        <div class="profile-identity">
-          <div class="profile-avatar" id="profAvatar">R</div>
-          <div>
-            <h3 id="profName" style="font-size:1rem;">Reader</h3>
-            <p id="profHandle" style="font-size:0.78rem;color:var(--ig-muted);">@reader</p>
+      <div class="profile-page-inner">
+        <div class="profile-top">
+          <div class="profile-identity">
+            <div class="profile-avatar" id="profAvatar">R</div>
+            <div>
+              <h3 id="profName" style="font-size:1.1rem;">Reader</h3>
+              <p id="profHandle" style="font-size:0.8rem;color:var(--ig-muted);">@reader</p>
+            </div>
           </div>
         </div>
-        <button type="button" class="menu-3bar-btn" onclick="toggleProfileMenu()" title="Menu" aria-label="Menu">☰</button>
-      </div>
 
-      <div class="menu-3bar-drawer" id="profMenuDrawer">
-        <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Theme</div>
-        <div class="swatch-row" style="margin-bottom:10px;">
-          <button type="button" class="swatch-btn" data-set-theme="paper" onclick="setTheme('paper')">Paper</button>
-          <button type="button" class="swatch-btn" data-set-theme="midnight" onclick="setTheme('midnight')">Midnight</button>
-          <button type="button" class="swatch-btn" data-set-theme="aurora" onclick="setTheme('aurora')">Aurora</button>
-          <button type="button" class="swatch-btn" data-set-theme="rose" onclick="setTheme('rose')">Rose</button>
+        <div class="menu-3bar-drawer" id="profMenuDrawer">
+          <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Theme</div>
+          <div class="swatch-row" style="margin-bottom:10px;">
+            <button type="button" class="swatch-btn" data-set-theme="paper" onclick="setTheme('paper')">Paper</button>
+            <button type="button" class="swatch-btn" data-set-theme="midnight" onclick="setTheme('midnight')">Midnight</button>
+            <button type="button" class="swatch-btn" data-set-theme="aurora" onclick="setTheme('aurora')">Aurora</button>
+            <button type="button" class="swatch-btn" data-set-theme="rose" onclick="setTheme('rose')">Rose</button>
+          </div>
+          <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Profile &amp; DM Wallpaper</div>
+          <div class="swatch-row" style="margin-bottom:12px;">
+            <button type="button" class="swatch-btn" data-set-bg="default" onclick="setProfileBg('default')">Default</button>
+            <button type="button" class="swatch-btn" data-set-bg="grid" onclick="setProfileBg('grid')">Grid</button>
+            <button type="button" class="swatch-btn" data-set-bg="sunset" onclick="setProfileBg('sunset')">Sunset</button>
+            <button type="button" class="swatch-btn" data-set-bg="mint" onclick="setProfileBg('mint')">Mint</button>
+            <button type="button" class="swatch-btn" data-set-bg="obsidian" onclick="setProfileBg('obsidian')">Obsidian</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="openSupportFromProfile()">Support</button>
+            <button type="button" class="btn-secondary" onclick="toggleEditProfileForm()">Edit Profile</button>
+            <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
+          </div>
         </div>
-        <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px;">Profile &amp; DM Wallpaper</div>
-        <div class="swatch-row" style="margin-bottom:12px;">
-          <button type="button" class="swatch-btn" data-set-bg="default" onclick="setProfileBg('default')">Default</button>
-          <button type="button" class="swatch-btn" data-set-bg="grid" onclick="setProfileBg('grid')">Grid</button>
-          <button type="button" class="swatch-btn" data-set-bg="sunset" onclick="setProfileBg('sunset')">Sunset</button>
-          <button type="button" class="swatch-btn" data-set-bg="mint" onclick="setProfileBg('mint')">Mint</button>
-          <button type="button" class="swatch-btn" data-set-bg="obsidian" onclick="setProfileBg('obsidian')">Obsidian</button>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" onclick="openSupportFromProfile()">Support</button>
-          <button type="button" class="btn-secondary" onclick="toggleEditProfileForm()">Edit Profile</button>
+
+        <p id="profBio" style="font-size:0.84rem;color:var(--ig-muted);margin-top:0.75rem;">SSC &amp; Railway aspirant • Daily revision notes</p>
+
+        <div class="profile-actions-row" id="profOwnActions">
+          <button type="button" class="btn-secondary" style="flex:1;" onclick="toggleEditProfileForm()">Update Profile</button>
+          <button type="button" class="btn" style="flex:1;" onclick="openUploadModal()">+ Upload Note</button>
           <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
         </div>
-      </div>
 
-      <p id="profBio" style="font-size:0.82rem;color:var(--ig-muted);margin-top:0.7rem;">SSC &amp; Railway aspirant • Daily revision notes</p>
+        <form id="profEditForm" onsubmit="saveProfileUpdate(event)" style="display:none;margin-bottom:0.9rem;padding:0.85rem;border-radius:12px;background:var(--ig-surface);border:1px solid var(--ig-border);">
+          <div class="form-group">
+            <label for="editProfName">Display Name</label>
+            <input id="editProfName" type="text" required />
+          </div>
+          <div class="form-group">
+            <label for="editProfBio">Bio</label>
+            <input id="editProfBio" type="text" />
+          </div>
+          <button type="submit" class="btn" style="width:100%;">Save Changes</button>
+        </form>
 
-      <div class="profile-actions-row">
-        <button type="button" class="btn-secondary" style="flex:1;" onclick="toggleEditProfileForm()">Update Profile</button>
-        <button type="button" class="btn" style="flex:1;" onclick="openUploadModal()">+ Upload Note</button>
-        <button type="button" class="btn-danger" onclick="logoutProfileUser()">Logout</button>
-      </div>
-
-      <form id="profEditForm" onsubmit="saveProfileUpdate(event)" style="display:none;margin-bottom:0.9rem;padding:0.8rem;border-radius:12px;background:var(--ig-bg);border:1px solid var(--ig-border);">
-        <div class="form-group">
-          <label for="editProfName">Display Name</label>
-          <input id="editProfName" type="text" required />
+        <div class="profile-stats">
+          <div class="profile-stat"><strong id="statUploads">0</strong><span>Uploads</span></div>
+          <div class="profile-stat"><strong id="statGroups">0</strong><span>Groups</span></div>
+          <div class="profile-stat"><strong id="statTheme">Paper</strong><span>Theme</span></div>
         </div>
-        <div class="form-group">
-          <label for="editProfBio">Bio</label>
-          <input id="editProfBio" type="text" />
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h4 style="font-size:0.92rem;font-weight:700;" id="profGridTitle">Uploads &amp; Reels</h4>
+          <span style="font-size:0.74rem;color:var(--ig-muted);" id="profGridSub">Your shared cards</span>
         </div>
-        <button type="submit" class="btn" style="width:100%;">Save Changes</button>
-      </form>
-
-      <div class="profile-stats">
-        <div class="profile-stat"><strong id="statUploads">0</strong><span>Uploads</span></div>
-        <div class="profile-stat"><strong id="statGroups">0</strong><span>Groups</span></div>
-        <div class="profile-stat"><strong id="statTheme">Paper</strong><span>Theme</span></div>
+        <div class="reels-grid" id="profileReelsGrid"></div>
       </div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h4 style="font-size:0.88rem;font-weight:700;">Uploads &amp; Reels</h4>
-        <span style="font-size:0.72rem;color:var(--ig-muted);">Your shared cards</span>
-      </div>
-      <div class="reels-grid" id="profileReelsGrid"></div>
     </div>
   </div>
 
@@ -656,34 +698,40 @@
       renderProfileDashboard();
     }
 
+    function getUploadsForUser(userObj) {
+      const allLocal = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
+      const me = getSessionUser();
+      const targetEmail = (userObj?.email || '').toLowerCase();
+      const targetUid = userObj?.uid || '';
+      const targetName = (userObj?.name || '').toLowerCase();
+      const isOwn = !userObj || (me && ((targetUid && me.uid === targetUid) || (targetEmail && (me.email || '').toLowerCase() === targetEmail)));
+
+      if (isOwn) return allLocal;
+
+      const matched = allLocal.filter(u =>
+        (targetUid && u.ownerUid === targetUid) ||
+        (targetEmail && (u.ownerEmail || '').toLowerCase() === targetEmail) ||
+        (targetName && (u.ownerName || '').toLowerCase() === targetName)
+      );
+
+      // Also include public Firestore submissions if social.js exposes them
+      const remote = (window.R24Social?.submissions || window.R24Social?.publicDocs || []).filter(d =>
+        (targetUid && d.uid === targetUid) ||
+        (targetEmail && (d.email || '').toLowerCase() === targetEmail)
+      ).map(d => ({
+        id: d.id || 'rem_' + Math.random().toString(36).slice(2, 7),
+        title: d.title || 'Shared Note',
+        type: d.type || 'PDF Note',
+        href: d.href || d.url || d.link || '',
+        fileName: d.fileName || 'Open Doc'
+      }));
+
+      return [...matched, ...remote];
+    }
+
     function renderUploadsViews() {
       const uploads = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
       const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
-      const statU = document.getElementById('statUploads');
-      const statG = document.getElementById('statGroups');
-      if (statU) statU.textContent = String(uploads.length);
-      if (statG) statG.textContent = String(groups.length);
-
-      const grid = document.getElementById('profileReelsGrid');
-      if (grid) {
-        grid.innerHTML = uploads.length
-          ? uploads.map(u => `
-              <div class="reel-tile">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                  <span class="reel-tag">${u.type || 'Note'}</span>
-                  <button type="button" class="del-upload-btn" onclick="deleteUserUpload('${u.id}')" title="Delete upload">Delete</button>
-                </div>
-                <div>
-                  <div class="reel-title">${u.title}</div>
-                  <div class="reel-actions">
-                    ${u.href ? `<a class="reel-link" href="${u.href}" target="_blank" rel="noopener">${u.fileName || 'Open Doc'}</a>` : '<span></span>'}
-                  </div>
-                </div>
-              </div>
-            `).join('')
-          : '<div class="reel-tile"><span class="reel-tag">Reel</span><div class="reel-title">Upload your first note or PDF</div></div>';
-      }
-
       const bar = document.getElementById('myUploadsBar');
       const list = document.getElementById('myUploadsList');
       if (bar && list) {
@@ -697,32 +745,71 @@
           </div>
         `).join('');
       }
+      const statG = document.getElementById('statGroups');
+      if (statG) statG.textContent = String(groups.length);
     }
 
-    function renderProfileDashboard() {
-      const user = getSessionUser() || { email: '', name: 'Reader', bio: 'SSC & Railway aspirant' };
-      const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Reader');
-      const handle = '@' + displayName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+    function renderProfileDashboard(targetUser = null) {
+      const me = getSessionUser();
+      const user = targetUser || me || { email: '', name: 'Reader', bio: 'SSC & Railway aspirant' };
+      const isOwn = !targetUser || (me && ((user.uid && me.uid === user.uid) || (user.email && (me.email || '').toLowerCase() === (user.email || '').toLowerCase())));
+
+      const displayName = user.name || user.displayName || (user.email ? user.email.split('@')[0] : 'Reader');
+      const handle = user.handle || ('@' + displayName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14));
       const avatarEl = document.getElementById('profAvatar');
       avatarEl.innerHTML = user.photoURL
         ? `<img src="${user.photoURL}" alt="${displayName}" />`
         : (displayName[0] || 'R').toUpperCase();
+
+      document.getElementById('profTopTitle').textContent = isOwn ? 'My Profile' : displayName;
       document.getElementById('profName').textContent = displayName;
       document.getElementById('profHandle').textContent = user.email ? `${handle} • ${user.email}` : handle;
       document.getElementById('profBio').textContent = user.bio || 'SSC & Railway aspirant • Daily revision notes';
       document.getElementById('editProfName').value = displayName;
       document.getElementById('editProfBio').value = user.bio || '';
-      renderUploadsViews();
+
+      document.getElementById('profMenuBtn').style.display = isOwn ? 'inline-flex' : 'none';
+      document.getElementById('profOwnActions').style.display = isOwn ? 'flex' : 'none';
+      document.getElementById('profEditForm').style.display = 'none';
+      document.getElementById('profMenuDrawer').classList.remove('open');
+
+      const docs = getUploadsForUser(isOwn ? null : user);
+      document.getElementById('statUploads').textContent = String(docs.length);
+      document.getElementById('profGridTitle').textContent = isOwn ? 'Uploads & Reels' : `${displayName}'s Shared Docs`;
+      document.getElementById('profGridSub').textContent = isOwn ? 'Your shared cards' : 'Read-only view';
+
+      const grid = document.getElementById('profileReelsGrid');
+      if (grid) {
+        grid.innerHTML = docs.length
+          ? docs.map(u => `
+              <div class="reel-tile">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span class="reel-tag">${u.type || 'Note'}</span>
+                  ${isOwn ? `<button type="button" class="del-upload-btn" onclick="deleteUserUpload('${u.id}')" title="Delete upload">Delete</button>` : ''}
+                </div>
+                <div>
+                  <div class="reel-title">${u.title}</div>
+                  <div class="reel-actions">
+                    ${u.href ? `<a class="reel-link" href="${u.href}" target="_blank" rel="noopener">${u.fileName || 'Open Doc'}</a>` : '<span></span>'}
+                  </div>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="reel-tile"><span class="reel-tag">Empty</span><div class="reel-title">${isOwn ? 'Upload your first note or PDF' : 'No public docs uploaded yet'}</div></div>`;
+      }
+
       setTheme(localStorage.getItem('r24_theme') || 'paper');
       setProfileBg(localStorage.getItem('r24_profile_bg') || 'default');
     }
 
     function openProfileModal() {
-      renderProfileDashboard();
-      document.getElementById('profMenuDrawer').classList.remove('open');
-      document.getElementById('profEditForm').style.display = 'none';
+      renderProfileDashboard(null);
       document.getElementById('r24ProfileModal').style.display = 'flex';
     }
+    window.openPublicProfile = function(userObj) {
+      renderProfileDashboard(userObj || {});
+      document.getElementById('r24ProfileModal').style.display = 'flex';
+    };
     function closeProfileModal() {
       document.getElementById('r24ProfileModal').style.display = 'none';
     }
@@ -747,7 +834,7 @@
       };
       localStorage.setItem('r24_session_user', JSON.stringify(updated));
       document.getElementById('profEditForm').style.display = 'none';
-      renderProfileDashboard();
+      renderProfileDashboard(null);
     }
     async function logoutProfileUser() {
       localStorage.removeItem('r24_session_user');
@@ -769,6 +856,7 @@
       const link = document.getElementById('upLink').value.trim();
       const fileInput = document.getElementById('upFile');
       const file = fileInput.files && fileInput.files[0];
+      const me = getSessionUser() || {};
 
       let href = link;
       let fileName = '';
@@ -778,7 +866,16 @@
       }
 
       const list = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
-      list.unshift({ id: 'up_' + Date.now(), title, type, href, fileName });
+      list.unshift({
+        id: 'up_' + Date.now(),
+        title,
+        type,
+        href,
+        fileName,
+        ownerUid: me.uid || '',
+        ownerEmail: me.email || '',
+        ownerName: me.name || ''
+      });
       localStorage.setItem('r24_user_uploads', JSON.stringify(list));
 
       document.getElementById('upTitle').value = '';
@@ -786,7 +883,7 @@
       fileInput.value = '';
       document.getElementById('r24UploadModal').style.display = 'none';
       renderUploadsViews();
-      renderProfileDashboard();
+      renderProfileDashboard(null);
     }
 
     function openLoginModal() {
@@ -890,6 +987,46 @@
       document.getElementById('policyBody').innerText = data[type].b;
       document.getElementById('policyModal').style.display = 'flex';
     }
+
+    // Intercept DM screen Home, + New Group, and user Profile buttons
+    document.addEventListener('click', (e) => {
+      const dm = e.target.closest('.r24-ig-dm-lock');
+      if (!dm) return;
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim().toLowerCase();
+
+      if (txt.includes('home')) {
+        e.preventDefault();
+        e.stopPropagation();
+        switchView('books');
+        return;
+      }
+      if (txt.includes('new group')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openCreateGroupFallback();
+        return;
+      }
+      if (txt === 'profile') {
+        const row = btn.closest('div, li');
+        const rowText = (row?.textContent || '').replace(/profile/gi, '').trim();
+        const handleMatch = rowText.match(/@[a-z0-9._-]+/i);
+        const nameGuess = rowText.split('@')[0].trim();
+        if (nameGuess && nameGuess.toLowerCase() !== 'read24x7 direct') {
+          e.preventDefault();
+          e.stopPropagation();
+          const socialUser = (window.R24Social?.users || []).find(u =>
+            (handleMatch && (u.handle || '').toLowerCase() === handleMatch[0].toLowerCase()) ||
+            (u.name || u.displayName || '').toLowerCase() === nameGuess.toLowerCase()
+          );
+          window.openPublicProfile(socialUser || {
+            name: nameGuess,
+            handle: handleMatch ? handleMatch[0] : ''
+          });
+        }
+      }
+    }, true);
 
     // Header icon compaction + DM screen isolation
     (() => {

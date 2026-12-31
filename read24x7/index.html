@@ -31,8 +31,8 @@
       --ig-wall: radial-gradient(circle at 12% 12%, rgba(217, 43, 43, 0.08), transparent 45%),
                  radial-gradient(circle at 88% 18%, rgba(29, 59, 139, 0.07), transparent 45%),
                  #FAF6F2;
-      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.16), transparent 45%),
-                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.22), transparent 48%),
+      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.18), transparent 45%),
+                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.26), transparent 48%),
                  #0B1120;
     }
     body[data-theme="midnight"] {
@@ -53,8 +53,8 @@
     }
 
     body[data-profile-bg="default"] {
-      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.16), transparent 45%),
-                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.22), transparent 48%),
+      --dm-wall: radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.18), transparent 45%),
+                 radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.26), transparent 48%),
                  #0B1120;
     }
     body[data-profile-bg="grid"] {
@@ -175,6 +175,11 @@
       display: flex; align-items: center; gap: 8px;
     }
     .upload-pill a { color: var(--ig-accent); font-weight: 700; text-decoration: none; }
+    .del-upload-btn {
+      background: rgba(185, 28, 28, 0.14); color: #F87171; border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer;
+    }
+    .del-upload-btn:hover { background: #B91C1C; color: #fff; }
 
     #adminPanel { display: none; background: var(--ig-surface); border: 1px solid #F59E0B; border-left: 4px solid #F59E0B; border-radius: 14px; padding: 0.95rem 1.1rem; margin-bottom: 1.15rem; }
     #adminPanel:has(#pendingList:empty) { display: none; }
@@ -243,6 +248,7 @@
     .reel-tag { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(217, 43, 43, 0.88); align-self: flex-start; }
     .reel-title { font-size: 0.76rem; font-weight: 700; line-height: 1.25; }
     .reel-link { font-size: 0.68rem; color: #FDE68A; text-decoration: underline; }
+    .reel-actions { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 4px; }
 
     .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .swatch-btn {
@@ -251,6 +257,11 @@
     }
     .swatch-btn.active { background: var(--ig-accent); color: #fff; border-color: var(--ig-accent); }
 
+    body.r24-dm-open header,
+    body.r24-dm-open main,
+    body.r24-dm-open .mobile-dock,
+    body.r24-dm-open .r24-ai-fab,
+    body.r24-dm-open #r24InstallFab,
     html.r24-direct-active header,
     html.r24-direct-active main,
     html.r24-direct-active .mobile-dock,
@@ -259,12 +270,39 @@
       display: none !important;
     }
 
+    /* Solid isolated DM lock + anti-overlap rules */
     .r24-ig-dm-lock {
       position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important;
       max-width: 100vw !important; max-height: 100dvh !important; margin: 0 !important; padding: 0 !important;
-      z-index: 2147483647 !important; background: var(--dm-wall, #0B1120) !important; color: #F8FAFC !important;
+      z-index: 2147483640 !important;
+      background-color: #0B1120 !important;
+      background-image: var(--dm-wall, radial-gradient(circle at 18% 16%, rgba(217, 43, 43, 0.18), transparent 45%), radial-gradient(circle at 85% 82%, rgba(29, 59, 139, 0.26), transparent 48%), #0B1120) !important;
+      color: #F8FAFC !important;
       display: flex !important; flex-direction: column !important; overflow-y: auto !important;
       opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+    }
+    .r24-ig-dm-lock > div:first-child,
+    .r24-ig-dm-lock [class*="header"],
+    .r24-ig-dm-lock [class*="top"] {
+      position: sticky !important; top: 0 !important; z-index: 10 !important;
+      background: rgba(15, 23, 42, 0.98) !important; border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+      padding: 10px 12px !important; display: flex !important; align-items: center !important;
+      justify-content: space-between !important; gap: 8px !important; flex-wrap: nowrap !important;
+      overflow-x: auto !important; flex-shrink: 0 !important;
+    }
+    .r24-ig-dm-lock input[type="text"],
+    .r24-ig-dm-lock input[type="search"] {
+      position: relative !important; display: block !important; width: calc(100% - 24px) !important;
+      margin: 10px 12px !important; background: rgba(30, 41, 59, 0.96) !important; color: #F8FAFC !important;
+      border: 1px solid rgba(148, 163, 184, 0.28) !important; border-radius: 12px !important;
+      padding: 10px 14px !important; flex-shrink: 0 !important;
+    }
+    .r24-ig-dm-lock button,
+    .r24-ig-dm-lock a {
+      position: relative !important; width: auto !important; min-width: 0 !important; max-width: none !important;
+      height: auto !important; flex-shrink: 0 !important; white-space: nowrap !important;
+      border-radius: 999px !important; font-size: 12px !important; font-weight: 600 !important;
+      padding: 6px 11px !important; line-height: 1.2 !important;
     }
   </style>
 </head>
@@ -549,6 +587,7 @@
         el.classList.remove('r24-ig-dm-lock');
       });
       document.documentElement.classList.remove('r24-direct-active');
+      document.body.classList.remove('r24-dm-open');
     }
 
     function switchView(view) {
@@ -605,6 +644,18 @@
       if (openDash) openProfileModal();
     };
 
+    function deleteUserUpload(id) {
+      const list = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
+      const target = list.find(u => u.id === id);
+      if (target && typeof target.href === 'string' && target.href.startsWith('blob:')) {
+        try { URL.revokeObjectURL(target.href); } catch {}
+      }
+      const next = list.filter(u => u.id !== id);
+      localStorage.setItem('r24_user_uploads', JSON.stringify(next));
+      renderUploadsViews();
+      renderProfileDashboard();
+    }
+
     function renderUploadsViews() {
       const uploads = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
       const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
@@ -618,10 +669,15 @@
         grid.innerHTML = uploads.length
           ? uploads.map(u => `
               <div class="reel-tile">
-                <span class="reel-tag">${u.type || 'Note'}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span class="reel-tag">${u.type || 'Note'}</span>
+                  <button type="button" class="del-upload-btn" onclick="deleteUserUpload('${u.id}')" title="Delete upload">Delete</button>
+                </div>
                 <div>
                   <div class="reel-title">${u.title}</div>
-                  ${u.href ? `<a class="reel-link" href="${u.href}" target="_blank" rel="noopener">${u.fileName || 'Open Doc'}</a>` : ''}
+                  <div class="reel-actions">
+                    ${u.href ? `<a class="reel-link" href="${u.href}" target="_blank" rel="noopener">${u.fileName || 'Open Doc'}</a>` : '<span></span>'}
+                  </div>
                 </div>
               </div>
             `).join('')
@@ -637,6 +693,7 @@
             <strong>${u.title}</strong>
             <span>(${u.type})</span>
             ${u.href ? `<a href="${u.href}" target="_blank" rel="noopener">Open</a>` : ''}
+            <button type="button" class="del-upload-btn" onclick="deleteUserUpload('${u.id}')" title="Delete upload">Delete</button>
           </div>
         `).join('');
       }
@@ -834,7 +891,7 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
 
-    // Header icon compaction so buttons never overlap/wrap on narrow mobile screens
+    // Header icon compaction + DM screen isolation
     (() => {
       const symbolMap = [
         ['mess', '💬', true], ['dm', '💬', true], ['chat', '💬', true],
@@ -861,12 +918,49 @@
           el.dataset.r24IconDone = '1';
         });
       };
+
+      const lockDirectScreen = () => {
+        const all = Array.from(document.querySelectorAll('div, section, aside'));
+        const hits = all.filter(el => {
+          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #r24GroupModal, #policyModal')) return false;
+          const t = el.textContent || '';
+          if (!t.includes('Read24x7 Direct')) return false;
+          const cs = getComputedStyle(el);
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 80;
+        });
+
+        let target = null;
+        for (const el of hits) {
+          if (!hits.some(other => other !== el && other.contains(el))) {
+            target = el;
+            break;
+          }
+        }
+
+        document.querySelectorAll('.r24-ig-dm-lock').forEach(el => {
+          if (el !== target) el.classList.remove('r24-ig-dm-lock');
+        });
+
+        if (target) {
+          target.classList.add('r24-ig-dm-lock');
+          document.documentElement.classList.add('r24-direct-active');
+          document.body.classList.add('r24-dm-open');
+        } else {
+          document.documentElement.classList.remove('r24-direct-active');
+          document.body.classList.remove('r24-dm-open');
+        }
+      };
+
       let t = null;
-      new MutationObserver(() => {
+      const sched = () => {
         clearTimeout(t);
-        t = setTimeout(syncHeaderIcons, 50);
-      }).observe(document.body, { childList: true, subtree: true });
+        t = setTimeout(() => { syncHeaderIcons(); lockDirectScreen(); }, 50);
+      };
+      new MutationObserver(sched).observe(document.body, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class']
+      });
       syncHeaderIcons();
+      lockDirectScreen();
     })();
 
     renderUploadsViews();

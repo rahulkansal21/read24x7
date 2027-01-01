@@ -387,7 +387,7 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
             "track": track,
             "day": day_num,
             "description": f"{entry.get('titleEn', '')} | Bilingual Notes + Numericals + Quiz ({today_str})",
-            "pdfLink": f"[https://read24x7.vercel.app/pdfs/](https://read24x7.vercel.app/pdfs/){track}/{pdf_name}",
+            "pdfLink": f"(https://read24x7.vercel.app/pdfs/){track}/{pdf_name}",
             "quiz": quiz_list,
             "isDailySeries": True,
             "submittedBy": "@read24x7bot",

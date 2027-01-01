@@ -1,0 +1,77 @@
+[
+  {
+    "track": "jee",
+    "subject": "physics",
+    "classLevel": 11,
+    "day": 1,
+    "date": "2027-01-02",
+    "topic": "Units & Dimensions",
+    "titleEn": "Dimensional Analysis & Error Propagation",
+    "titleHi": "विमीय विश्लेषण और त्रुटि (Hinglish Notes)",
+    "concepts": [
+      {
+        "en": "Principle of homogeneity: every term in a valid physical equation must share the same dimensions.",
+        "hinglish": "Equation ke dono sides aur har term ki dimension same honi chahiye, tabhi woh physically valid hai."
+      },
+      {
+        "en": "Dimensionless quantities (angles, strain, refractive index) can have units like radian, but no MLT formula.",
+        "hinglish": "Dimensionless quantities ka MLT formula nahi hota, chahe unki unit (jaise radian) ho."
+      }
+    ],
+    "formulas": [
+      {
+        "label": "Relative Error (Product/Quotient)",
+        "expr": "ΔZ/Z = a(ΔA/A) + b(ΔB/B) + c(ΔC/C)",
+        "note": "For Z = A^a B^b / C^c; always add for maximum possible error."
+      },
+      {
+        "label": "New System Unit Conversion",
+        "expr": "n2 = n1 * (M1/M2)^a * (L1/L2)^b * (T1/T2)^c",
+        "note": "Use when numerical value changes across unit systems."
+      }
+    ],
+    "numericals": [
+      {
+        "level": "jee_main",
+        "questionEn": "If x = a^2 * b / c with percentage errors 1%, 2%, and 3% in a, b, c respectively, find the maximum percentage error in x.",
+        "questionHi": "Agar x = a^2 * b / c mein a, b, c ki percentage error 1%, 2%, aur 3% hai, toh x mein maximum percentage error nikalo.",
+        "steps": [
+          "Given: Δa/a = 1%, Δb/b = 2%, Δc/c = 3%",
+          "Formula: Δx/x = 2(Δa/a) + 1(Δb/b) + 1(Δc/c)",
+          "Calculation: 2(1%) + 2% + 3% = 2% + 2% + 3% = 7%"
+        ],
+        "answer": "7%",
+        "trap": "Denominator (c) ke liye minus mat karna; maximum error mein hamesha add hota hai."
+      },
+      {
+        "level": "jee_main",
+        "questionEn": "Time period T depends on surface tension S, density d, and radius r as T ∝ S^a d^b r^c. Find (a, b, c).",
+        "questionHi": "Time period T, surface tension S, density d, aur radius r par T ∝ S^a d^b r^c se depend karta hai. (a, b, c) nikalo.",
+        "steps": [
+          "Dimensions: [T] = T^1, [S] = M^1 T^-2, [d] = M^1 L^-3, [r] = L^1",
+          "Compare powers: M -> a + b = 0; L -> -3b + c = 0; T -> -2a = 1",
+          "Solve: a = -1/2, b = 1/2, c = 3/2"
+        ],
+        "answer": "a = -1/2, b = 1/2, c = 3/2",
+        "trap": "Surface tension ki dimension N/m = M T^-2 hoti hai, force (M L T^-2) nahi."
+      }
+    ],
+    "quiz": [
+      {
+        "q": "Which pair does NOT have the same dimensions?",
+        "options": [
+          "Work & Torque",
+          "Impulse & Momentum",
+          "Stress & Pressure",
+          "Force & Power"
+        ],
+        "ans": 3
+      },
+      {
+        "q": "Significant figures in 0.04050 are:",
+        "options": ["3", "4", "5", "6"],
+        "ans": 1
+      }
+    ]
+  }
+]

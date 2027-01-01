@@ -34,26 +34,46 @@ const escText = (s = '') => (
 const canWrite = (key, gapMs = 2500) =>
   window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
 
-function normalizePdfUrl(rawUrl) {
-  if (!rawUrl) return "";
-  let s = String(rawUrl).trim();
-  // Unwrap accidental markdown link format like [url](url)
-  const mdMatch = s.match(/^\[[^\]]*\]\((https?:\/\/[^)\s]+)\)$/);
-  if (mdMatch) s = mdMatch[1];
+function normalizePdfUrl(rawUrl, fallbackTrack = "", fallbackDay = "") {
+  let s = String(rawUrl || "").trim();
 
-  if (s.startsWith("read24x7/pdfs/")) s = "/" + s.slice("read24x7/".length);
-  if (s.startsWith("./pdfs/")) s = s.slice(1);
-  if (s.startsWith("pdfs/")) s = "/" + s;
-  if (s.startsWith("/pdfs/")) return s;
+  if (s) {
+    // Unwrap markdown links like [label](url)
+    const md = s.match(/\[[^\]]*\]\(([^)\s]+)\)/);
+    if (md) s = md[1].trim();
 
-  try {
-    const u = new URL(s);
-    if (u.protocol !== "https:") return "";
-    const ok = ALLOWED_PDF_HOSTS.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-    return ok ? u.toString() : "";
-  } catch {
-    return "";
+    // Remove stray brackets/parens from corrupted bot strings
+    s = s.replace(/[\[\]()]/g, "").trim();
+
+    // If multiple https URLs exist, keep the last one
+    const httpsMatches = s.match(/https?:\/\/[^\s]+/g);
+    if (httpsMatches && httpsMatches.length) {
+      s = httpsMatches[httpsMatches.length - 1];
+    }
+
+    if (s.startsWith("read24x7/pdfs/")) s = "/" + s.slice("read24x7/".length);
+    if (s.startsWith("./pdfs/")) s = s.slice(1);
+    if (s.startsWith("pdfs/")) s = "/" + s;
+    if (s.startsWith("/pdfs/")) return s;
+
+    try {
+      const u = new URL(s);
+      if (u.protocol !== "https:") return "";
+      const ok = ALLOWED_PDF_HOSTS.some(
+        (h) => u.hostname === h || u.hostname.endsWith("." + h)
+      );
+      return ok ? u.toString() : "";
+    } catch {
+      // fall through to track/day fallback
+    }
   }
+
+  const t = String(fallbackTrack || "").trim().toLowerCase();
+  const d = String(fallbackDay || "").trim();
+  if ((t === "jee" || t === "neet") && /^\d+$/.test(d)) {
+    return `/pdfs/${t}/${t}_day_${d}.pdf`;
+  }
+  return "";
 }
 
 document.getElementById('navControls').innerHTML = `
@@ -376,7 +396,7 @@ function renderAll() {
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (String(b.title || '').toLowerCase().includes(q) || String(b.author || '').toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => {
-      const safePdf = normalizePdfUrl(b.pdfLink);
+      const safePdf = normalizePdfUrl(b.pdfLink, b.track, b.day);
       const pdfActionHtml = safePdf
         ? `<a href="${escText(safePdf)}" target="_blank" rel="noopener noreferrer nofollow" class="btn-pdf">Read / Download PDF</a>`
         : `<button type="button" class="btn-pdf" disabled style="opacity:0.6;cursor:not-allowed;">PDF Link Missing</button>`;
@@ -560,7 +580,7 @@ document.addEventListener('click', async (e) => {
     document.getElementById('bAuthor').value = item.author;
     document.getElementById('bCategory').value = item.category;
     document.getElementById('bDesc').value = item.description || '';
-    document.getElementById('bLink').value = item.pdfLink;
+    document.getElementById('bLink').value = normalizePdfUrl(item.pdfLink, item.track, item.day);
     document.getElementById('uploadModal').style.display = 'flex';
   }
 });

@@ -12,6 +12,8 @@ cred_dict = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
 firebase_admin.initialize_app(credentials.Certificate(cred_dict))
 db = firestore.client()
 
+SITE_URL = "https://read24x7.vercel.app"
+
 DEFAULT_STATE = {"part": 14, "jee_day": 1, "neet_day": 2}
 STATE_FILE = "bot_state.json"
 if os.path.exists(STATE_FILE):
@@ -52,6 +54,21 @@ JEE_NEET_SPECS = [
 # Repo layout stores PDFs under read24x7/pdfs/ and serves them at /pdfs/<file>.pdf
 PDF_DIR = "read24x7/pdfs"
 os.makedirs(PDF_DIR, exist_ok=True)
+
+
+def clean_plain_url(raw_url: str, fallback_rel_path: str = "") -> str:
+    s = (raw_url or "").strip()
+    md = re.search(r"\[[^\]]*\]\((https?://[^)\s]+)\)", s)
+    if md:
+        s = md.group(1)
+    urls = re.findall(r"https?://[^\s\]\)]+", s)
+    if urls:
+        s = urls[-1]
+    s = s.strip("[]()<>\"' ")
+    if s.startswith("http://") or s.startswith("https://"):
+        return s
+    rel = fallback_rel_path.lstrip("/")
+    return f"{SITE_URL}/{rel}" if rel else ""
 
 
 def strip_code_fences(raw: str) -> str:
@@ -105,9 +122,9 @@ def generate_json_with_retry(prompt: str, retries: int = 2):
 def sanitize_latin1(text):
     s = str(text or "")
     replacements = {
-        "\u2014": "-",   # em-dash
-        "\u2013": "-",   # en-dash
-        "\u2022": "*",   # bullet
+        "\u2014": "-",
+        "\u2013": "-",
+        "\u2022": "*",
         "\u2018": "'",
         "\u2019": "'",
         "\u201c": '"',
@@ -268,6 +285,8 @@ def process_subject(subj):
                 "exp": exp,
             })
 
+        pdf_link = clean_plain_url(f"{SITE_URL}/{pdf_rel}", pdf_rel)
+
         db.collection("submissions").add({
             "type": "book",
             "status": "approved",
@@ -275,7 +294,7 @@ def process_subject(subj):
             "author": "Read24x7 AI Bot",
             "category": subj,
             "description": data.get("summary", f"Bilingual Notes + 10 MCQs ({today_str})"),
-            "pdfLink": "[https://read24x7.vercel.app/](https://read24x7.vercel.app/)" + pdf_rel,
+            "pdfLink": pdf_link,
             "quiz": quiz_list,
             "isDailySeries": True,
             "part": part_num,
@@ -378,6 +397,9 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
                 "exp": exp,
             })
 
+        pdf_rel = f"pdfs/{track}/{pdf_name}"
+        pdf_link = clean_plain_url(f"{SITE_URL}/{pdf_rel}", pdf_rel)
+
         db.collection("submissions").add({
             "type": "book",
             "status": "approved",
@@ -387,7 +409,7 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
             "track": track,
             "day": day_num,
             "description": f"{entry.get('titleEn', '')} | Bilingual Notes + Numericals + Quiz ({today_str})",
-            "pdfLink": f"(https://read24x7.vercel.app/pdfs/){track}/{pdf_name}",
+            "pdfLink": pdf_link,
             "quiz": quiz_list,
             "isDailySeries": True,
             "submittedBy": "@read24x7bot",
@@ -403,9 +425,13 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
 def update_govt_exams():
     prompt = f"""List 8 major active/upcoming Indian Government Job & Entrance Exams around {today_str} (SSC, Railway RRB, IBPS/SBI Banking, HSSC/State PCS, UPSC, Defence).
     Return ONLY valid JSON array:
-    [{{"exam":"Exam Name","org":"Conducting Body (e.g. SSC, RRB, HSSC)","posts":"Approx Vacancies & Posts","qualification":"10th / 12th / Graduate","lastDate":"Expected or Official Last Date","status":"Apply Online / Upcoming","officialUrl":"Official portal URL like [https://ssc.gov.in](https://ssc.gov.in)"}}]"""
+    [{{"exam":"Exam Name","org":"Conducting Body (e.g. SSC, RRB, HSSC)","posts":"Approx Vacancies & Posts","qualification":"10th / 12th / Graduate","lastDate":"Expected or Official Last Date","status":"Apply Online / Upcoming","officialUrl":"[https://ssc.gov.in](https://ssc.gov.in)"}}]"""
     try:
         exams = generate_json_with_retry(prompt)
+        if isinstance(exams, list):
+            for item in exams:
+                if isinstance(item, dict) and item.get("officialUrl"):
+                    item["officialUrl"] = clean_plain_url(str(item["officialUrl"]))
         db.collection("site_meta").document("govt_exams").set({"list": exams, "updatedAt": today_str})
         print("Updated Govt Exams Board!")
     except Exception as e:

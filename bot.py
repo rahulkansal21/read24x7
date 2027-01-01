@@ -1,4 +1,4 @@
-import os, json, time, datetime
+import os, re, json, time, datetime
 from concurrent.futures import ThreadPoolExecutor
 import google.generativeai as genai
 import firebase_admin
@@ -62,6 +62,42 @@ def strip_code_fences(raw: str) -> str:
             lines = lines[:-1]
         s = "\n".join(lines).strip()
     return s
+
+
+def parse_gemini_json(raw_text: str):
+    cleaned = strip_code_fences(raw_text)
+    first_obj = cleaned.find("{")
+    first_arr = cleaned.find("[")
+    starts = [i for i in (first_obj, first_arr) if i != -1]
+    if starts:
+        start = min(starts)
+        end_obj = cleaned.rfind("}")
+        end_arr = cleaned.rfind("]")
+        end = max(end_obj, end_arr)
+        if end > start:
+            cleaned = cleaned[start:end + 1]
+
+    try:
+        return json.loads(cleaned, strict=False)
+    except json.JSONDecodeError:
+        fixed = re.sub(r'\\(?!["\\/bfnrtu])', r'\\\\', cleaned)
+        return json.loads(fixed, strict=False)
+
+
+def generate_json_with_retry(prompt: str, retries: int = 2):
+    last_err = None
+    for attempt in range(retries + 1):
+        res = model.generate_content(
+            prompt,
+            generation_config={"temperature": 0.3},
+        )
+        try:
+            return parse_gemini_json(res.text)
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(1.5)
+    raise last_err
 
 
 def sanitize_latin1(text):
@@ -189,13 +225,14 @@ def make_track_pdf(filename, entry):
 
 def process_subject(subj):
     prompt = f"""Create SSC CGL, CHSL & Railway exam revision notes and 10 MCQs for: {subj} (Part {part_num}, Date: {today_str}).
+    Avoid raw LaTeX backslashes inside JSON strings.
     Return ONLY valid JSON:
     {{"summary":"2-line crisp overview","notes":[{{"topic":"Title","en":"Detailed exam fact in English","hi":"Same fact in simple Hinglish"}}],"quiz":[{{"q":"Question","options":["A","B","C","D"],"ans":0,"exp":"Concise 1-2 line explanation with key exam fact"}}]}}
     Include 8 notes and 10 MCQs (ans is 0-3, exp is mandatory for every MCQ)."""
     try:
-        res = model.generate_content(prompt)
-        raw = strip_code_fences(res.text)
-        data = json.loads(raw, strict=False)
+        data = generate_json_with_retry(prompt)
+        if not isinstance(data, dict):
+            raise ValueError("Expected JSON object")
 
         safe_name = subj.lower().replace(" ", "_")
         pdf_rel = f"pdfs/{safe_name}_part_{part_num}.pdf"
@@ -257,7 +294,8 @@ def process_jee_neet_track(spec):
     subjects_str = ", ".join(spec["subjects"])
 
     prompt = f"""Create a detailed daily bilingual ({track.upper()}) study note object starting from Day {day_num} ({spec["focus"]}, Subjects: {subjects_str}, Date: {today_iso}).
-Return ONLY valid JSON object (no markdown fences):
+Avoid raw LaTeX backslashes like \\frac or \\theta inside JSON strings; use plain text math like (v^2 - u^2) / (2a).
+Return ONLY valid JSON object:
 {{
   "track": "{track}",
   "subject": "{spec["subjects"][0].lower()}",
@@ -289,9 +327,7 @@ Return ONLY valid JSON object (no markdown fences):
 }}
 Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
     try:
-        res = model.generate_content(prompt)
-        raw = strip_code_fences(res.text)
-        entry = json.loads(raw, strict=False)
+        entry = generate_json_with_retry(prompt)
         if not isinstance(entry, dict):
             raise ValueError("Expected JSON object")
 
@@ -364,9 +400,7 @@ def update_govt_exams():
     Return ONLY valid JSON array:
     [{{"exam":"Exam Name","org":"Conducting Body (e.g. SSC, RRB, HSSC)","posts":"Approx Vacancies & Posts","qualification":"10th / 12th / Graduate","lastDate":"Expected or Official Last Date","status":"Apply Online / Upcoming","officialUrl":"Official portal URL like [https://ssc.gov.in](https://ssc.gov.in)"}}]"""
     try:
-        res = model.generate_content(prompt)
-        raw = strip_code_fences(res.text)
-        exams = json.loads(raw, strict=False)
+        exams = generate_json_with_retry(prompt)
         db.collection("site_meta").document("govt_exams").set({"list": exams, "updatedAt": today_str})
         print("Updated Govt Exams Board!")
     except Exception as e:

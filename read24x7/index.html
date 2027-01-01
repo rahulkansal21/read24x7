@@ -567,25 +567,6 @@
     </div>
   </div>
 
-  <!-- Create Group Modal -->
-  <div class="modal-overlay" id="r24GroupModal">
-    <div class="modal-box">
-      <button type="button" class="close-modal" onclick="document.getElementById('r24GroupModal').style.display='none'" aria-label="Close">&times;</button>
-      <h3 style="margin-bottom:0.35rem;">Create Study Group</h3>
-      <form onsubmit="submitFallbackGroup(event)">
-        <div class="form-group">
-          <label for="r24GroupName">Group Name</label>
-          <input id="r24GroupName" type="text" required placeholder="SSC CGL Daily Revision" />
-        </div>
-        <div class="form-group">
-          <label for="r24GroupTopic">Focus Subject</label>
-          <input id="r24GroupTopic" type="text" placeholder="Indian Polity / Static GK" />
-        </div>
-        <button type="submit" class="btn" style="width:100%;padding:0.7rem;">Create Group</button>
-      </form>
-    </div>
-  </div>
-
   <div class="modal-overlay" id="policyModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('policyModal').style.display='none'" aria-label="Close">&times;</button>
@@ -752,7 +733,6 @@
 
     function renderUploadsViews() {
       const uploads = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
-      const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
       const bar = document.getElementById('myUploadsBar');
       const list = document.getElementById('myUploadsList');
       if (bar && list) {
@@ -767,7 +747,10 @@
         `).join('');
       }
       const statG = document.getElementById('statGroups');
-      if (statG) statG.textContent = String(groups.length);
+      if (statG) {
+        const realCount = Array.isArray(window.R24Groups?.groups) ? window.R24Groups.groups.length : 0;
+        statG.textContent = String(realCount);
+      }
     }
 
     function renderProfileDashboard(targetUser = null) {
@@ -972,119 +955,6 @@
       }, 3000);
     }
 
-    function openCreateGroupFallback() {
-      const modal = document.getElementById('r24GroupModal');
-      if (modal) {
-        modal.style.display = 'flex';
-        const inp = document.getElementById('r24GroupName');
-        if (inp) setTimeout(() => inp.focus(), 50);
-        return;
-      }
-      const gApi = window.R24Groups || window.R24Social;
-      if (typeof gApi?.openCreateGroup === 'function') gApi.openCreateGroup();
-    }
-
-    function renderCustomGroupsInDm() {
-      const dm = document.querySelector('.r24-ig-dm-lock');
-      if (!dm) return;
-
-      const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
-      let box = document.getElementById('r24CustomGroupsBox');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'r24CustomGroupsBox';
-        box.style.cssText = 'margin:12px;padding:12px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.25);';
-        dm.appendChild(box);
-      }
-
-      const groupsTabActive = Array.from(dm.querySelectorAll('button, [role="tab"]'))
-        .some(el => (el.textContent || '').trim().toLowerCase() === 'groups' && (
-          el.classList.contains('active') ||
-          el.getAttribute('aria-selected') === 'true' ||
-          getComputedStyle(el).borderBottomColor === 'rgb(217, 43, 43)'
-        ));
-
-      if (!groups.length && !groupsTabActive) {
-        box.style.display = 'none';
-        return;
-      }
-
-      box.style.display = 'block';
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:0.85rem;color:#F8FAFC;">Your Study Groups (${groups.length})</strong>
-          <button type="button" onclick="openCreateGroupFallback()" style="background:#D92B2B;color:#fff;border:none;border-radius:999px;padding:4px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;">+ New</button>
-        </div>
-        ${groups.length ? groups.map(g => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;margin-bottom:6px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.18);">
-            <div>
-              <div style="font-size:0.84rem;font-weight:700;color:#F8FAFC;">${g.name}</div>
-              <div style="font-size:0.72rem;color:#94A3B8;">${g.topic || 'General Study'}</div>
-            </div>
-            <button type="button" onclick="deleteCustomGroup('${g.id}')" style="background:rgba(185,28,28,0.2);color:#FCA5A5;border:1px solid rgba(248,113,113,0.35);border-radius:999px;padding:4px 9px;font-size:0.7rem;font-weight:700;cursor:pointer;">Delete</button>
-          </div>
-        `).join('') : '<div style="font-size:0.78rem;color:#94A3B8;">Abhi koi group nahi hai. + New se GC banayein.</div>'}
-      `;
-    }
-
-    function deleteCustomGroup(id) {
-      const list = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]').filter(g => g.id !== id);
-      localStorage.setItem('r24_custom_groups', JSON.stringify(list));
-      renderUploadsViews();
-      renderCustomGroupsInDm();
-    }
-
-    async function submitFallbackGroup(e) {
-      e.preventDefault();
-      const nameEl = document.getElementById('r24GroupName');
-      const topicEl = document.getElementById('r24GroupTopic');
-      const name = (nameEl?.value || '').trim();
-      const topic = (topicEl?.value || '').trim();
-      if (!name) return;
-
-      const me = getSessionUser() || {};
-      const groupObj = {
-        id: 'grp_' + Date.now(),
-        name,
-        topic: topic || 'General Study',
-        ownerUid: me.uid || '',
-        ownerEmail: me.email || '',
-        createdAt: new Date().toISOString()
-      };
-
-      const list = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
-      list.unshift(groupObj);
-      localStorage.setItem('r24_custom_groups', JSON.stringify(list));
-
-      try {
-        const api = window.R24Groups || window.R24Social;
-        const createFn = api?.createGroup || api?.addGroup || api?.saveGroup;
-        if (typeof createFn === 'function') {
-          await createFn.call(api, groupObj);
-        }
-      } catch (err) {
-        console.warn('Remote group sync skipped:', err);
-      }
-
-      window.dispatchEvent(new CustomEvent('r24:group-created', { detail: groupObj }));
-
-      if (nameEl) nameEl.value = '';
-      if (topicEl) topicEl.value = '';
-      document.getElementById('r24GroupModal').style.display = 'none';
-      renderUploadsViews();
-      renderProfileDashboard(null);
-      renderCustomGroupsInDm();
-      alert('Study group "' + name + '" created.');
-    }
-
-    window.addEventListener('r24:group-created', () => {
-      renderCustomGroupsInDm();
-      const dm = document.querySelector('.r24-ig-dm-lock');
-      const groupsBtn = Array.from(dm?.querySelectorAll('button, [role="tab"]') || [])
-        .find(el => (el.textContent || '').trim().toLowerCase() === 'groups');
-      if (groupsBtn) groupsBtn.click();
-    });
-
     function openProfileAction() {
       hideDirectLock();
       const user = getSessionUser();
@@ -1111,11 +981,11 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
 
-    // Intercept DM screen Home, + New Group, tab switches, and user Profile buttons
+    // Intercept DM screen Home and user Profile buttons ONLY (let + New Group & Groups tab run natively)
     document.addEventListener('click', (e) => {
       const dm = e.target.closest('.r24-ig-dm-lock');
       if (!dm) return;
-      const btn = e.target.closest('button, a, [role="tab"]');
+      const btn = e.target.closest('button, a');
       if (!btn) return;
       const txt = (btn.textContent || '').trim().toLowerCase();
 
@@ -1123,16 +993,6 @@
         e.preventDefault();
         e.stopPropagation();
         switchView(localStorage.getItem('r24_active_view') || 'books');
-        return;
-      }
-      if (txt.includes('new group')) {
-        e.preventDefault();
-        e.stopPropagation();
-        openCreateGroupFallback();
-        return;
-      }
-      if (txt === 'groups' || txt === 'chats') {
-        setTimeout(renderCustomGroupsInDm, 80);
         return;
       }
       if (txt === 'profile') {
@@ -1186,7 +1046,7 @@
       const lockDirectScreen = () => {
         const all = Array.from(document.querySelectorAll('div, section, aside'));
         const hits = all.filter(el => {
-          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #r24GroupModal, #policyModal')) return false;
+          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #policyModal')) return false;
           const t = el.textContent || '';
           if (!t.includes('Read24x7 Direct')) return false;
           const cs = getComputedStyle(el);
@@ -1209,7 +1069,6 @@
           target.classList.add('r24-ig-dm-lock');
           document.documentElement.classList.add('r24-direct-active');
           document.body.classList.add('r24-dm-open');
-          renderCustomGroupsInDm();
         } else {
           document.documentElement.classList.remove('r24-direct-active');
           document.body.classList.remove('r24-dm-open');
@@ -1227,6 +1086,9 @@
       syncHeaderIcons();
       lockDirectScreen();
     })();
+
+    // Clean up old dummy local groups if present
+    localStorage.removeItem('r24_custom_groups');
 
     restoreCurrentView();
     renderUploadsViews();

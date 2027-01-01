@@ -1,7 +1,7 @@
 const base = atob("aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC4xMi4yLw==");
 const { initializeApp } = await import(base + "firebase-app.js");
 const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(base + "firebase-auth.js");
-const { getFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, query, where } = await import(base + "firebase-firestore.js");
+const { initializeFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, query, where } = await import(base + "firebase-firestore.js");
 
 const ADMIN_EMAIL = atob("cmFodWxrYW5zYWw0OTU2QGdtYWlsLmNvbQ==");
 
@@ -38,6 +38,15 @@ function normalizePdfUrl(rawUrl, fallbackTrack = "", fallbackDay = "", book = nu
   let s = String(rawUrl || "").trim();
 
   if (s) {
+    // Direct recovery for corrupted bot strings containing a track/part PDF filename
+    const fileMatch = s.match(/((?:jee|neet)_day_\d+\.pdf|[a-z0-9_]+_part_\d+\.pdf)/i);
+    if (fileMatch) {
+      const fname = fileMatch[1].toLowerCase();
+      if (fname.startsWith("jee_day_")) return `/pdfs/jee/${fname}`;
+      if (fname.startsWith("neet_day_")) return `/pdfs/neet/${fname}`;
+      return `/pdfs/${fname}`;
+    }
+
     // Extract markdown target if present: [text](url)
     const md = s.match(/\[[^\]]*\]\(([^)\s]+)\)/);
     if (md) s = md[1].trim();
@@ -197,7 +206,10 @@ document.getElementById('modalsRoot').innerHTML = `
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  useFetchStreams: false
+});
 let currentUserProfile = null;
 
 async function ensureUserProfile(user) {
@@ -641,11 +653,16 @@ document.getElementById('submitBtn').onclick = async () => {
     payload.category = document.getElementById('qCategory').value;
     if (!payload.text) return alert("Quote likhein!");
   } else {
+    const existingBook = editId ? allBooks.find(b => b.id === editId) : null;
     payload.title = document.getElementById('bTitle').value.trim().slice(0, 180);
     payload.author = (document.getElementById('bAuthor').value.trim() || "Unknown").slice(0, 120);
     payload.category = (document.getElementById('bCategory').value.trim() || "General").slice(0, 60);
     payload.description = document.getElementById('bDesc').value.trim().slice(0, 500);
-    payload.pdfLink = normalizePdfUrl(document.getElementById('bLink').value.trim());
+    payload.pdfLink = normalizePdfUrl(document.getElementById('bLink').value.trim(), existingBook?.track, existingBook?.day, existingBook);
+    if (existingBook?.track) payload.track = existingBook.track;
+    if (existingBook?.day !== undefined) payload.day = existingBook.day;
+    if (existingBook?.part !== undefined) payload.part = existingBook.part;
+    if (existingBook?.isDailySeries) payload.isDailySeries = existingBook.isDailySeries;
     if (!payload.title || !payload.pdfLink) {
       return alert("Sirf allowed HTTPS PDF links (Read24x7, Google Drive, Docs, Archive.org, Gutenberg) ya /pdfs/... allow hain!");
     }

@@ -17,12 +17,10 @@ const {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
+  deleteDoc,
   query,
   where,
-  onSnapshot,
-  arrayUnion,
-  arrayRemove
+  onSnapshot
 } = await import(base + "firebase-firestore.js");
 
 const firebaseConfig = {
@@ -327,12 +325,12 @@ if (!mountProfileExtraFields()) {
 
 const popDiv = document.createElement('div');
 popDiv.innerHTML = `
-  <div class="modal-overlay r24-full" id="pubUserModal" style="z-index:285;"><div class="modal-box" style="text-align:center;">
+  <div class="modal-overlay r24-full" id="pubUserModal" style="z-index:2147483647;"><div class="modal-box" style="text-align:center;">
     <span class="close-modal" data-close-social="pubUserModal">&times;</span>
     <img id="puImg" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;margin:0.5rem auto 0.4rem;">
     <h3 id="puName"></h3><p id="puHandle" style="color:var(--brand-red);font-weight:700;font-size:0.86rem;"></p><p id="puBio" style="font-size:0.82rem;color:var(--text-muted);margin:0.35rem 0;"></p><p id="puDob" style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.75rem;"></p>
     <div style="display:flex;justify-content:center;gap:1.4rem;margin-bottom:0.9rem;font-size:0.88rem;"><span><strong id="puFlw">0</strong> Followers</span><span><strong id="puFlg">0</strong> Following</span></div>
-    <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;"><button class="btn" id="puFlwBtn">Follow</button><button class="btn btn-outline" id="puMsgBtn">Message</button></div>
+    <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;"><button type="button" class="btn" id="puFlwBtn">Follow</button><button type="button" class="btn btn-outline" id="puMsgBtn">Message</button></div>
   </div></div>
 
   <div class="modal-overlay r24-full" id="imgViewModal" style="z-index:295;"><div class="modal-box" style="text-align:center;justify-content:center;">
@@ -527,6 +525,17 @@ function startChatsListener(user) {
   };
 }
 
+async function getFollowCounts(uid) {
+  const [followersSnap, followingSnap] = await Promise.all([
+    getDocs(query(collection(db, "follows"), where("targetUid", "==", uid))),
+    getDocs(query(collection(db, "follows"), where("followerUid", "==", uid)))
+  ]);
+  return {
+    followersCount: followersSnap.size,
+    followingCount: followingSnap.size
+  };
+}
+
 function syncProfileUrl(handle, replace = false) {
   const clean = String(handle || '').replace(/^@/, '').trim();
   if (!clean) return;
@@ -543,14 +552,29 @@ window.openPubUser = async (h, opts = {}) => {
   if (!cleanHandle) return;
   if (!opts.skipUrl) syncProfileUrl(cleanHandle, Boolean(opts.replaceUrl));
 
-  if (!auth.currentUser) return alert("Please login first!");
+  if (!auth.currentUser) {
+    if (typeof window.openLoginModal === 'function') window.openLoginModal();
+    else alert("Please login first!");
+    return;
+  }
   await window.R24Social.sync();
   const t = window.R24Social.users.find(u => (u.username || '').toLowerCase() === cleanHandle.toLowerCase());
   if (!t) return alert("User not found!");
   const me = auth.currentUser;
-  const flw = t.followers || [];
-  const flg = t.following || [];
-  const isF = flw.includes(me.uid);
+
+  const followDocId = `${me.uid}_${t.uid}`;
+  let isF = false;
+  let counts = { followersCount: 0, followingCount: 0 };
+  try {
+    const [myFollowSnap, countRes] = await Promise.all([
+      getDoc(doc(db, "follows", followDocId)),
+      getFollowCounts(t.uid)
+    ]);
+    isF = myFollowSnap.exists();
+    counts = countRes;
+  } catch (err) {
+    console.warn("Follow read error:", err?.code || err);
+  }
 
   const puImg = document.getElementById('puImg');
   const puName = document.getElementById('puName');
@@ -565,8 +589,8 @@ window.openPubUser = async (h, opts = {}) => {
   if (puHandle) puHandle.innerText = `@${t.username}`;
   if (puBio) puBio.innerText = t.examTarget || 'Member';
   if (puDob) puDob.innerText = t.dob ? `DOB: ${t.dob}` : '';
-  if (puFlw) puFlw.innerText = flw.length;
-  if (puFlg) puFlg.innerText = flg.length;
+  if (puFlw) puFlw.innerText = counts.followersCount;
+  if (puFlg) puFlg.innerText = counts.followingCount;
 
   const fb = document.getElementById('puFlwBtn');
   const mb = document.getElementById('puMsgBtn');
@@ -577,20 +601,30 @@ window.openPubUser = async (h, opts = {}) => {
     } else {
       fb.style.display = 'inline-block';
       mb.style.display = 'inline-block';
-      fb.innerText = isF ? 'Unfollow' : 'Follow';
+      fb.disabled = false;
+      fb.innerText = isF ? 'Following (Unfollow)' : 'Follow';
       fb.onclick = async () => {
-        if (!canWrite(`follow:${me.uid}:${t.uid}`, 2000)) return;
+        if (!canWrite(`follow:${me.uid}:${t.uid}`, 1200)) return;
+        fb.disabled = true;
         try {
-          await updateDoc(doc(db, "users", t.uid), {
-            followers: isF ? arrayRemove(me.uid) : arrayUnion(me.uid)
-          });
-          await updateDoc(doc(db, "users", me.uid), {
-            following: isF ? arrayRemove(t.uid) : arrayUnion(t.uid)
-          });
-          window.openPubUser(cleanHandle, { skipUrl: true });
+          const ref = doc(db, "follows", followDocId);
+          if (isF) {
+            await deleteDoc(ref);
+          } else {
+            await setDoc(ref, {
+              followerUid: me.uid,
+              targetUid: t.uid,
+              createdAt: Date.now()
+            });
+          }
+          await window.openPubUser(cleanHandle, { skipUrl: true });
         } catch (err) {
-          console.warn("Follow blocked by Firestore rules:", err.code || err);
-          alert("Follow abhi Firestore rules se block hai.");
+          console.warn("Follow write failed:", err?.code || err);
+          alert(err?.code === 'permission-denied'
+            ? "Firestore rules publish karein (follows collection missing)."
+            : (err?.message || "Follow update nahi ho paya."));
+        } finally {
+          fb.disabled = false;
         }
       };
       mb.onclick = () => {

@@ -84,7 +84,7 @@ boxUi.innerHTML = `
     </div>
   </div>
 
-  <div class="modal-overlay" id="newGrpModal" style="z-index:280;"><div class="modal-box" style="max-width:400px;">
+  <div class="modal-overlay" id="newGrpModal" style="z-index:2147483647;"><div class="modal-box" style="max-width:400px;">
     <span class="close-modal" onclick="document.getElementById('newGrpModal').style.display='none'">&times;</span>
     <h3 style="color:var(--brand-red);margin-bottom:0.6rem;">Create Study Group</h3>
     <div class="form-group"><label>Group Name</label><input type="text" id="gNameInp" placeholder="e.g. SSC CGL 2026" maxlength="50"></div>
@@ -93,7 +93,7 @@ boxUi.innerHTML = `
     <button type="button" class="btn" id="gCreateBtn" style="width:100%;">Create Group</button>
   </div></div>
 
-  <div class="modal-overlay" id="grpInfoModal" style="z-index:285;"><div class="modal-box" style="max-width:450px;">
+  <div class="modal-overlay" id="grpInfoModal" style="z-index:2147483647;"><div class="modal-box" style="max-width:450px;">
     <span class="close-modal" onclick="document.getElementById('grpInfoModal').style.display='none'">&times;</span>
     <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:0.7rem;"><img id="giDp" src="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #D92B2B;"><div><h3 id="giTitle" style="color:var(--brand-red);"></h3><p id="giSub" style="font-size:0.75rem;color:var(--text-muted);"></p></div></div>
     <div id="giAdmBox" style="display:none;margin-bottom:0.6rem;">
@@ -112,8 +112,19 @@ document.body.appendChild(boxUi);
 
 let curTab = 'chats', newGrpDp = '', activeGid = null;
 
+function notifyGroupsUpdated() {
+  window.dispatchEvent(new CustomEvent('r24:groups-updated', { detail: { count: (S.groups || []).length } }));
+  const statG = document.getElementById('statGroups');
+  if (statG) statG.textContent = String((S.groups || []).length);
+}
+
 async function openIg() {
-  if (!S.auth.currentUser) return alert("Please Sign In with Google first!");
+  const me = S.auth?.currentUser || JSON.parse(localStorage.getItem('r24_session_user') || 'null');
+  if (!me) {
+    if (typeof window.openLoginModal === 'function') window.openLoginModal();
+    else alert("Please Sign In with Google first!");
+    return;
+  }
   await S.sync();
   const p = document.getElementById('igPage');
   p.classList.remove('open-chat');
@@ -150,13 +161,13 @@ window.openIgDirectToUser = async (u) => {
 };
 
 function renderSide() {
-  const q = document.getElementById('igSearch').value.toLowerCase();
+  const q = (document.getElementById('igSearch')?.value || '').toLowerCase();
   const box = document.getElementById('igList');
-  const me = S.auth.currentUser;
-  if (!me) return;
+  const me = S.auth?.currentUser;
+  if (!me || !box) return;
 
   if (curTab === 'groups') {
-    const grps = S.groups.filter(g => ((g.members || []).includes(me.uid) || S.isSiteAdmin(me)) && (g.name || '').toLowerCase().includes(q));
+    const grps = (S.groups || []).filter(g => ((g.members || []).includes(me.uid) || S.isSiteAdmin?.(me)) && (g.name || '').toLowerCase().includes(q));
     box.innerHTML = grps.length ? grps.map(g => `
       <div class="ig-row" data-gid="${esc(g.id)}">
         <div style="display:flex;align-items:center;gap:0.6rem;">
@@ -170,11 +181,11 @@ function renderSide() {
       </div>`).join('') : '<p style="text-align:center;color:var(--text-muted);padding:1.5rem;font-size:0.8rem;">No groups yet. Click + New Group!</p>';
 
     box.querySelectorAll('[data-gid]').forEach(r => r.onclick = () => {
-      const g = S.groups.find(x => x.id === r.dataset.gid);
+      const g = (S.groups || []).find(x => x.id === r.dataset.gid);
       if (g) openThread(collection(S.db, "study_groups", g.id, "messages"), g.name, true, g.id, g.dp, g.admins || [g.adminUid], g);
     });
   } else {
-    const us = S.users.filter(u => u.uid !== me.uid && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
+    const us = (S.users || []).filter(u => u.uid !== me.uid && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
     box.innerHTML = us.length ? us.map(u => {
       const unread = S.getUnreadForUser ? S.getUnreadForUser(u.uid) : 0;
       const badge = unread > 0 ? `<span style="background:#E1306C;color:#fff;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:999px;">${unread}</span>` : '';
@@ -192,56 +203,80 @@ function renderSide() {
     }).join('') : '<p style="text-align:center;color:var(--text-muted);padding:1.5rem;font-size:0.8rem;">No readers found.</p>';
 
     box.querySelectorAll('[data-duid]').forEach(r => r.onclick = () => {
-      const u = S.users.find(x => x.uid === r.dataset.duid);
+      const u = (S.users || []).find(x => x.uid === r.dataset.duid);
       if (u) {
         S.markThreadRead?.(u.uid);
         openThread(collection(S.db, "chats", [me.uid, u.uid].sort().join('_'), "messages"), `@${u.username || 'user'}`, false, null, u.photoURL, [], u);
       }
     });
   }
+  notifyGroupsUpdated();
 }
 
-document.getElementById('newGrpOpenBtn').onclick = () => document.getElementById('newGrpModal').style.display = 'flex';
-document.getElementById('gDpInp').onchange = (e) => {
-  if (e.target.files[0]) S.compressImg(e.target.files[0], 150, 0.75, (u) => newGrpDp = u);
-};
-document.getElementById('gCreateBtn').onclick = async () => {
-  const me = S.auth.currentUser;
-  const name = document.getElementById('gNameInp').value.trim().slice(0, 50);
-  const topic = (document.getElementById('gTopicInp').value.trim() || 'Study').slice(0, 40);
-  if (!me || !name) return alert("Enter group name!");
-  if (!canWrite(`grpCreate:${me.uid}`, 4000)) return alert("Thoda wait karein.");
+async function createFirestoreGroup({ name, topic = 'Study', description = '', dp = '' }) {
+  const cleanName = String(name || '').trim().slice(0, 50);
+  const cleanTopic = String(topic || description || 'Study').trim().slice(0, 40);
+  if (!cleanName) throw new Error("Enter group name!");
+
+  const me = S.auth?.currentUser;
+  if (!me) {
+    if (typeof window.openLoginModal === 'function') window.openLoginModal();
+    throw new Error("Please Sign In with Google first!");
+  }
+  if (!canWrite(`grpCreate:${me.uid}`, 4000)) {
+    throw new Error("Thoda wait karein, group abhi create hua hai.");
+  }
+
   await S.sync();
-  const myP = S.users.find(u => u.uid === me.uid);
-  const sa = S.users.find(u => S.isSiteAdmin(u));
+  const myP = (S.users || []).find(u => u.uid === me.uid);
+  const sa = (S.users || []).find(u => S.isSiteAdmin?.(u));
   const mems = sa ? Array.from(new Set([me.uid, sa.uid])) : [me.uid];
+
   const ref = await addDoc(collection(S.db, "study_groups"), {
-    name,
-    topic,
-    dp: newGrpDp || (S.avatarUrl + encodeURIComponent(name)),
-    createdBy: myP?.username || 'user',
+    name: cleanName,
+    topic: cleanTopic,
+    dp: dp || (S.avatarUrl + encodeURIComponent(cleanName)),
+    createdBy: myP?.username || me.email?.split('@')[0] || 'user',
     adminUid: me.uid,
     admins: mems,
     members: mems,
     createdAt: Date.now()
   });
-  document.getElementById('gNameInp').value = '';
-  document.getElementById('gTopicInp').value = '';
-  document.getElementById('newGrpModal').style.display = 'none';
-  newGrpDp = '';
+
   await S.sync();
   curTab = 'groups';
   renderSide();
-  openGroupInfo(ref.id);
+  return ref;
+}
+
+document.getElementById('newGrpOpenBtn').onclick = () => {
+  document.getElementById('newGrpModal').style.display = 'flex';
+};
+document.getElementById('gDpInp').onchange = (e) => {
+  if (e.target.files[0]) S.compressImg(e.target.files[0], 150, 0.75, (u) => newGrpDp = u);
+};
+document.getElementById('gCreateBtn').onclick = async () => {
+  const name = document.getElementById('gNameInp').value.trim().slice(0, 50);
+  const topic = (document.getElementById('gTopicInp').value.trim() || 'Study').slice(0, 40);
+  try {
+    const ref = await createFirestoreGroup({ name, topic, dp: newGrpDp });
+    document.getElementById('gNameInp').value = '';
+    document.getElementById('gTopicInp').value = '';
+    document.getElementById('newGrpModal').style.display = 'none';
+    newGrpDp = '';
+    openGroupInfo(ref.id);
+  } catch (err) {
+    alert(err?.message || "Group create nahi ho paya.");
+  }
 };
 
 document.getElementById('giSearchMember').oninput = (e) => {
   const q = e.target.value.trim().replace(/^@/, '').toLowerCase();
   const drop = document.getElementById('giDropList');
   if (!q || !activeGid) { drop.style.display = 'none'; return; }
-  const g = S.groups.find(x => x.id === activeGid);
+  const g = (S.groups || []).find(x => x.id === activeGid);
   const ex = g ? (g.members || []) : [];
-  const m = S.users.filter(u => !ex.includes(u.uid) && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
+  const m = (S.users || []).filter(u => !ex.includes(u.uid) && ((u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)));
   drop.style.display = 'block';
   drop.innerHTML = m.length ? m.map(u => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0.6rem;border-bottom:1px solid var(--border-soft);font-size:0.8rem;">
@@ -261,12 +296,12 @@ async function openGroupInfo(gid) {
   await S.sync();
   activeGid = gid;
   const gRef = doc(S.db, "study_groups", gid);
-  const g = S.groups.find(x => x.id === gid);
-  const me = S.auth.currentUser;
+  const g = (S.groups || []).find(x => x.id === gid);
+  const me = S.auth?.currentUser;
   if (!g) return;
 
   const adms = g.admins || [g.adminUid];
-  const isAdm = Boolean(me && (adms.includes(me.uid) || S.isSiteAdmin(me)));
+  const isAdm = Boolean(me && (adms.includes(me.uid) || S.isSiteAdmin?.(me)));
   const inv = `${atob("aHR0cHM6Ly9yZWFkMjR4Ny52ZXJjZWwuYXBw")}/?join=${encodeURIComponent(gid)}`;
 
   document.getElementById('giDp').src = safeSrc(g.dp) || (S.avatarUrl + encodeURIComponent(g.name || 'G'));
@@ -294,10 +329,10 @@ async function openGroupInfo(gid) {
   };
 
   document.getElementById('giMemList').innerHTML = (g.members || []).map(uid => {
-    const u = S.users.find(x => x.uid === uid) || { username: 'User', displayName: 'Student' };
-    const tAdm = adms.includes(uid) || S.isSiteAdmin(u);
+    const u = (S.users || []).find(x => x.uid === uid) || { username: 'User', displayName: 'Student' };
+    const tAdm = adms.includes(uid) || S.isSiteAdmin?.(u);
     let btns = '';
-    if (isAdm && uid !== me.uid && !S.isSiteAdmin(u)) {
+    if (isAdm && uid !== me.uid && !S.isSiteAdmin?.(u)) {
       btns += tAdm
         ? `<button type="button" data-dem="${esc(uid)}" style="background:none;border:none;color:#D97706;font-size:0.7rem;cursor:pointer;">Remove Admin</button> `
         : `<button type="button" data-pro="${esc(uid)}" style="background:none;border:none;color:#059669;font-size:0.7rem;cursor:pointer;">Make Admin</button> `;
@@ -331,7 +366,7 @@ async function openGroupInfo(gid) {
 }
 
 function openThread(msgCol, title, isGrp, gid, dp, gAdmins, targetMeta = null) {
-  const me = S.auth.currentUser;
+  const me = S.auth?.currentUser;
   if (!me) return;
   let repTxt = null;
   let latestSnap = null;
@@ -408,12 +443,12 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins, targetMeta = null) {
 
     const box = document.getElementById('igMsgs');
     box.innerHTML = snap.empty ? '<p style="font-size:0.8rem;color:var(--text-muted);text-align:center;">No messages yet!</p>' : '';
-    const gAdm = isGrp && ((gAdmins || []).includes(me.uid) || S.isSiteAdmin(me));
+    const gAdm = isGrp && ((gAdmins || []).includes(me.uid) || S.isSiteAdmin?.(me));
 
     snap.forEach(d => {
       const m = d.data();
       const mine = m.sender === me.uid;
-      const canDel = mine || gAdm || S.isSiteAdmin(me);
+      const canDel = mine || gAdm || S.isSiteAdmin?.(me);
       const w = document.createElement('div');
       w.style.cssText = `align-self:${mine ? 'flex-end' : 'flex-start'};max-width:80%;position:relative;touch-action:pan-y;`;
       const b = document.createElement('div');
@@ -469,7 +504,7 @@ function openThread(msgCol, title, isGrp, gid, dp, gAdmins, targetMeta = null) {
     const txt = inp.value.trim().slice(0, 1000);
     if (!txt && !S.pendingFile) return;
     if (!canWrite(`msg:${me.uid}`, 1200)) return;
-    const myP = S.users.find(u => u.uid === me.uid);
+    const myP = (S.users || []).find(u => u.uid === me.uid);
     const pay = { sender: me.uid, senderName: myP?.username || 'user', text: txt, createdAt: Date.now() };
     if (S.pendingFile) {
       if (S.pendingFile.kind === 'image') pay.image = S.pendingFile.dataUrl;
@@ -531,3 +566,19 @@ if (jp) {
     }
   });
 }
+
+// Expose public bridge for index.html modal & profile stats
+window.R24Groups = Object.assign(window.R24Groups || {}, {
+  get groups() { return S.groups || []; },
+  openIg,
+  openCreateModal: () => {
+    document.getElementById('newGrpModal').style.display = 'flex';
+  },
+  createGroup: async ({ name, topic, description } = {}) => {
+    const ref = await createFirestoreGroup({ name, topic, description });
+    return ref;
+  },
+  openGroupInfo,
+  render: renderSide
+});
+notifyGroupsUpdated();

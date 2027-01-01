@@ -12,16 +12,18 @@ cred_dict = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
 firebase_admin.initialize_app(credentials.Certificate(cred_dict))
 db = firestore.client()
 
+DEFAULT_STATE = {"part": 14, "jee_day": 1, "neet_day": 2}
 STATE_FILE = "bot_state.json"
 if os.path.exists(STATE_FILE):
     with open(STATE_FILE, "r", encoding="utf-8") as f:
-        state = json.load(f)
+        loaded_state = json.load(f)
+    state = {**DEFAULT_STATE, **(loaded_state if isinstance(loaded_state, dict) else {})}
 else:
-    state = {"part": 13, "jee_day": 1, "neet_day": 1}
+    state = dict(DEFAULT_STATE)
 
-part_num = int(state.get("part", 13))
-jee_day = int(state.get("jee_day", 1))
-neet_day = int(state.get("neet_day", 1))
+part_num = int(state.get("part", DEFAULT_STATE["part"]))
+jee_day = int(state.get("jee_day", DEFAULT_STATE["jee_day"]))
+neet_day = int(state.get("neet_day", DEFAULT_STATE["neet_day"]))
 today_str = datetime.datetime.now().strftime("%d %b %Y")
 today_iso = datetime.datetime.now().strftime("%Y-%m-%d")
 
@@ -353,8 +355,11 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(updated_list, f, indent=2, ensure_ascii=False)
 
+        pdf_subdir = os.path.join(PDF_DIR, track)
+        os.makedirs(pdf_subdir, exist_ok=True)
+
         pdf_name = f"{track}_day_{day_num}.pdf"
-        pdf_full = os.path.join(PDF_DIR, pdf_name)
+        pdf_full = os.path.join(pdf_subdir, pdf_name)
         make_track_pdf(pdf_full, entry)
 
         quiz_list = []
@@ -378,11 +383,11 @@ Include 3 concepts, 3 formulas, 3 solved numericals, and 5 MCQs (ans 0-3)."""
             "status": "approved",
             "title": f"{track.upper()} Day {day_num} - {entry.get('topic', 'Daily Notes')}",
             "author": "Read24x7 AI Bot",
-            "category": "General Science",
+            "category": track.upper(),
             "track": track,
             "day": day_num,
             "description": f"{entry.get('titleEn', '')} | Bilingual Notes + Numericals + Quiz ({today_str})",
-            "pdfLink": f"[https://read24x7.vercel.app/pdfs/](https://read24x7.vercel.app/pdfs/){pdf_name}",
+            "pdfLink": f"[https://read24x7.vercel.app/pdfs/](https://read24x7.vercel.app/pdfs/){track}/{pdf_name}",
             "quiz": quiz_list,
             "isDailySeries": True,
             "submittedBy": "@read24x7bot",

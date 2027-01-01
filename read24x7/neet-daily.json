@@ -1,0 +1,65 @@
+[
+  {
+    "track": "neet",
+    "subject": "biology",
+    "classLevel": 11,
+    "day": 1,
+    "date": "2027-01-02",
+    "topic": "The Living World & Taxonomy",
+    "titleEn": "NCERT Line-by-Line Revision & Taxonomic Hierarchy",
+    "titleHi": "NCERT लाइन-बाय-लाइन रिवीजन और टैक्सोनॉमी (Hinglish Notes)",
+    "concepts": [
+      {
+        "en": "Metabolism is the defining feature of all living organisms without exception (in vitro reactions are living reactions, not living things).",
+        "hinglish": "Metabolism living organisms ka defining feature hai; test tube wali reaction living reaction hai, living thing nahi."
+      },
+      {
+        "en": "Binomial nomenclature uses Latinized names: Genus (capitalized) + species (lowercase), italicized when printed.",
+        "hinglish": "Binomial name mein Genus ka pehla letter capital aur species ka small hota hai; underline ya italic zaroori hai."
+      }
+    ],
+    "formulas": [
+      {
+        "label": "Taxonomic Hierarchy (Ascending)",
+        "expr": "Species -> Genus -> Family -> Order -> Class -> Phylum/Division -> Kingdom",
+        "note": "Number of common characters decreases from species to kingdom."
+      },
+      {
+        "label": "Specific Epithet Rule",
+        "expr": "Mangifera indica Linn.",
+        "note": "Author citation ('Linn.') is never italicized and has no comma."
+      }
+    ],
+    "numericals": [
+      {
+        "level": "neet_concept_drill",
+        "questionEn": "A student counts 120 different species in a forest plot and observes 3 families within one order. How many taxonomic ranks above species are explicitly mentioned?",
+        "questionHi": "Ek plot mein 120 species aur ek order ke andar 3 families dikhi. Species ke upar kitne ranks explicitly mention hain?",
+        "steps": [
+          "Listed ranks: species, family, order",
+          "Ranks above species: 2 (family, order)",
+          "Missing intermediate rank between species and family: genus"
+        ],
+        "answer": "2 ranks (Family, Order)",
+        "trap": "Species count (120) ko taxonomic rank mat samajhna."
+      }
+    ],
+    "quiz": [
+      {
+        "q": "Which of the following is NOT a defining feature of life according to NCERT Class 11?",
+        "options": [
+          "Metabolism",
+          "Cellular organisation",
+          "Consciousness",
+          "Increase in mass (growth)"
+        ],
+        "ans": 3
+      },
+      {
+        "q": "Housefly belongs to which order?",
+        "options": ["Poales", "Diptera", "Primata", "Sapindales"],
+        "ans": 1
+      }
+    ]
+  }
+]

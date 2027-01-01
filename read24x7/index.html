@@ -438,7 +438,7 @@
 
   <div id="modalsRoot"></div>
 
-  <!-- Full-Page IG-Style Profile Dashboard Modal (supports Own + Public User Profile) -->
+  <!-- Full-Page IG-Style Profile Dashboard Modal -->
   <div class="modal-overlay" id="r24ProfileModal">
     <div class="modal-box">
       <div class="profile-topbar">
@@ -567,6 +567,27 @@
     </div>
   </div>
 
+  <!-- Real Group Create Modal (calls groups.js / Firestore bridge) -->
+  <div class="modal-overlay" id="r24RealGroupModal">
+    <div class="modal-box">
+      <button type="button" class="close-modal" onclick="closeRealGroupModal()" aria-label="Close">&times;</button>
+      <h3 style="margin-bottom:0.35rem;">Create Study Group</h3>
+      <p style="font-size:0.78rem;color:var(--ig-muted);margin-bottom:0.8rem;">Groups tab mein real group create hoga.</p>
+      <form onsubmit="submitRealGroup(event)">
+        <div class="form-group">
+          <label for="realGroupName">Group Name</label>
+          <input id="realGroupName" type="text" required placeholder="SSC CGL Daily Revision" />
+        </div>
+        <div class="form-group">
+          <label for="realGroupDesc">Description / Subject</label>
+          <input id="realGroupDesc" type="text" placeholder="Indian Polity &amp; Static GK" />
+        </div>
+        <p id="realGroupStatus" style="font-size:0.78rem;color:#F59E0B;margin-bottom:0.65rem;"></p>
+        <button type="submit" class="btn" id="realGroupSubmitBtn" style="width:100%;padding:0.7rem;">Create Group</button>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="policyModal">
     <div class="modal-box">
       <button type="button" class="close-modal" onclick="document.getElementById('policyModal').style.display='none'" aria-label="Close">&times;</button>
@@ -667,7 +688,6 @@
       }
     }
 
-    // Only auto-open Profile when the user explicitly clicked Sign In
     window.r24SyncAuthUser = function(firebaseUser, openDash) {
       if (!firebaseUser) {
         localStorage.removeItem('r24_session_user');
@@ -688,6 +708,64 @@
         openProfileModal();
       }
     };
+
+    function openRealGroupModal() {
+      const st = document.getElementById('realGroupStatus');
+      if (st) st.textContent = '';
+      document.getElementById('r24RealGroupModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('realGroupName')?.focus(), 50);
+    }
+    function closeRealGroupModal() {
+      document.getElementById('r24RealGroupModal').style.display = 'none';
+    }
+
+    async function submitRealGroup(e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('realGroupName');
+      const descEl = document.getElementById('realGroupDesc');
+      const statusEl = document.getElementById('realGroupStatus');
+      const btn = document.getElementById('realGroupSubmitBtn');
+      const name = (nameEl?.value || '').trim();
+      const description = (descEl?.value || '').trim() || 'General Study';
+      if (!name) return;
+
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Creating group in Firestore...';
+
+      try {
+        const gApi = window.R24Groups;
+        let created = false;
+
+        if (typeof gApi?.createGroup === 'function') {
+          await gApi.createGroup({ name, description });
+          created = true;
+        } else if (typeof gApi?.create === 'function') {
+          await gApi.create(name, description);
+          created = true;
+        } else if (typeof window.R24Social?.createGroup === 'function') {
+          await window.R24Social.createGroup({ name, description });
+          created = true;
+        }
+
+        if (!created) {
+          throw new Error('groups.js createGroup API not ready. Check console or deploy updated groups.js.');
+        }
+
+        if (nameEl) nameEl.value = '';
+        if (descEl) descEl.value = '';
+        closeRealGroupModal();
+
+        const dm = document.querySelector('.r24-ig-dm-lock');
+        const groupsTab = Array.from(dm?.querySelectorAll('button, [role="tab"]') || [])
+          .find(el => (el.textContent || '').trim().toLowerCase() === 'groups');
+        if (groupsTab) groupsTab.click();
+        if (typeof gApi?.render === 'function') gApi.render();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err?.message || 'Could not create group.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
 
     function deleteUserUpload(id) {
       const list = JSON.parse(localStorage.getItem('r24_user_uploads') || '[]');
@@ -981,7 +1059,7 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
 
-    // Intercept DM screen Home and user Profile buttons ONLY (let + New Group & Groups tab run natively)
+    // Intercept DM screen Home, + New Group, and user Profile buttons
     document.addEventListener('click', (e) => {
       const dm = e.target.closest('.r24-ig-dm-lock');
       if (!dm) return;
@@ -993,6 +1071,16 @@
         e.preventDefault();
         e.stopPropagation();
         switchView(localStorage.getItem('r24_active_view') || 'books');
+        return;
+      }
+      if (txt.includes('new group')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.R24Groups?.openCreateModal === 'function') {
+          window.R24Groups.openCreateModal();
+        } else {
+          openRealGroupModal();
+        }
         return;
       }
       if (txt === 'profile') {
@@ -1046,7 +1134,7 @@
       const lockDirectScreen = () => {
         const all = Array.from(document.querySelectorAll('div, section, aside'));
         const hits = all.filter(el => {
-          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #policyModal')) return false;
+          if (el.closest('header, main, .mobile-dock, #r24LoginModal, #r24ProfileModal, #r24UploadModal, #r24RealGroupModal, #policyModal')) return false;
           const t = el.textContent || '';
           if (!t.includes('Read24x7 Direct')) return false;
           const cs = getComputedStyle(el);
@@ -1087,9 +1175,7 @@
       lockDirectScreen();
     })();
 
-    // Clean up old dummy local groups if present
     localStorage.removeItem('r24_custom_groups');
-
     restoreCurrentView();
     renderUploadsViews();
   </script>

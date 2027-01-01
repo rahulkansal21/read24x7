@@ -36,13 +36,16 @@ const canWrite = (key, gapMs = 2500) =>
 
 function normalizePdfUrl(rawUrl) {
   if (!rawUrl) return "";
-  const s = String(rawUrl).trim();
-  if (s.startsWith("/pdfs/") || s.startsWith("./pdfs/")) {
-    return s.replace(/^\.\//, "/");
-  }
-  if (s.startsWith("pdfs/")) {
-    return "/" + s;
-  }
+  let s = String(rawUrl).trim();
+  // Unwrap accidental markdown link format like [url](url)
+  const mdMatch = s.match(/^\[[^\]]*\]\((https?:\/\/[^)\s]+)\)$/);
+  if (mdMatch) s = mdMatch[1];
+
+  if (s.startsWith("read24x7/pdfs/")) s = "/" + s.slice("read24x7/".length);
+  if (s.startsWith("./pdfs/")) s = s.slice(1);
+  if (s.startsWith("pdfs/")) s = "/" + s;
+  if (s.startsWith("/pdfs/")) return s;
+
   try {
     const u = new URL(s);
     if (u.protocol !== "https:") return "";
@@ -126,7 +129,7 @@ document.getElementById('modalsRoot').innerHTML = `
         <div class="form-group"><label>Author</label><input type="text" id="bAuthor" maxlength="120"></div>
         <div class="form-group"><label>Category</label><input type="text" id="bCategory" maxlength="60" placeholder="e.g. Static GK, History, JEE, NEET"></div>
         <div class="form-group"><label>Short Description</label><textarea id="bDesc" rows="2" maxlength="500"></textarea></div>
-        <div class="form-group"><label>Google Drive PDF Link</label><input type="url" id="bLink" maxlength="500" placeholder="Paste Google Drive link"></div>
+        <div class="form-group"><label>Google Drive / Read24x7 PDF Link</label><input type="url" id="bLink" maxlength="500" placeholder="Paste PDF link"></div>
       </div>
       <button class="btn" style="width:100%;" id="submitBtn">Save &amp; Submit</button>
     </div>

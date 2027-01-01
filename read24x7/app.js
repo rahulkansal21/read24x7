@@ -72,14 +72,14 @@ spotlightDiv.innerHTML = `
   <div id="spotText" style="font-size:1.12rem; font-style:italic; margin-bottom:0.4rem;">Loading quote...</div>
   <div id="spotAuthor" style="font-size:0.86rem; color:var(--text-muted); font-weight:600;"></div>
 `;
-searchBox.parentNode.insertBefore(spotlightDiv, searchBox);
+searchBox?.parentNode?.insertBefore(spotlightDiv, searchBox);
 
 const booksHeader = document.querySelector('#books-section .section-header');
 const subjBar = document.createElement('div');
 subjBar.className = 'filters';
 subjBar.innerHTML = ['All', 'History', 'Indian Polity', 'Geography', 'Economics', 'Static GK', 'General Science', 'Daily Current Affairs']
   .map((s, i) => `<button class="filter-btn book-cat-btn ${i === 0 ? 'active' : ''}" data-bcat="${s === 'All' ? 'all' : s}">${s}</button>`).join('');
-booksHeader.appendChild(subjBar);
+booksHeader?.appendChild(subjBar);
 
 document.getElementById('modalsRoot').innerHTML = `
   <div class="modal-overlay" id="authModal">
@@ -251,9 +251,30 @@ const defaultQuotes = [
 ];
 const defaultBooks = [{ id: 'demo1', title: "Meditations", author: "Marcus Aurelius", category: "Philosophy", description: "Stoic philosophy.", pdfLink: atob("aHR0cHM6Ly93d3cuZ3V0ZW5iZXJnLm9yZy9lYm9va3MvMjY4MA=="), isDemo: true }];
 
-let allQuotes = [...defaultQuotes], allBooks = [...defaultBooks], activeCategory = 'all', activeBookCat = 'all', currentSpotQuote = null, activeQuizData = [];
+let allQuotes = [...defaultQuotes], allBooks = [...defaultBooks], trackQuizItems = [];
+let activeCategory = 'all', activeBookCat = 'all', currentSpotQuote = null, activeQuizData = [];
 let activeQuizFilter = 'all';
 let lastQuizResults = [];
+
+async function loadDailyTrackJson(track) {
+  const url = track === 'jee' ? './jee-daily.json' : './neet-daily.json';
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    trackQuizItems = data.map((item, i) => ({
+      id: `${track}_day_${item.day || i + 1}`,
+      title: `Day ${item.day || i + 1} • ${item.topic || track.toUpperCase()}`,
+      quiz: Array.isArray(item.quiz) ? item.quiz : []
+    }));
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+window.R24StudyTracks = { loadDailyTrackJson };
 
 function getNextUniqueQuote() {
   if (!allQuotes.length) return null;
@@ -455,8 +476,8 @@ document.getElementById('uploadType').onchange = (e) => {
 
 document.addEventListener('click', async (e) => {
   if (e.target.dataset.close) document.getElementById(e.target.dataset.close).style.display = 'none';
-  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn') && !e.target.dataset.qfilter) {
-    document.querySelectorAll('.filter-btn:not(.book-cat-btn):not([data-qfilter])').forEach(b => b.classList.remove('active'));
+  if (e.target.classList.contains('filter-btn') && !e.target.classList.contains('book-cat-btn') && !e.target.dataset.qfilter && !e.target.dataset.track) {
+    document.querySelectorAll('.filter-btn:not(.book-cat-btn):not([data-qfilter]):not([data-track])').forEach(b => b.classList.remove('active'));
     e.target.classList.add('active');
     activeCategory = e.target.dataset.cat;
     renderAll();
@@ -481,7 +502,7 @@ document.addEventListener('click', async (e) => {
     loadFromDatabase();
   }
   if (e.target.dataset.quiz) {
-    const book = allBooks.find(b => b.id === e.target.dataset.quiz);
+    const book = allBooks.find(b => b.id === e.target.dataset.quiz) || trackQuizItems.find(t => t.id === e.target.dataset.quiz);
     if (!book || !Array.isArray(book.quiz) || !book.quiz.length) return;
     activeQuizData = book.quiz;
     lastQuizResults = [];

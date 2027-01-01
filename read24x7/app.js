@@ -34,27 +34,30 @@ const escText = (s = '') => (
 const canWrite = (key, gapMs = 2500) =>
   window.R24Security?.canWriteWithCooldown ? window.R24Security.canWriteWithCooldown(key, gapMs) : true;
 
-function normalizePdfUrl(rawUrl, fallbackTrack = "", fallbackDay = "") {
+function normalizePdfUrl(rawUrl, fallbackTrack = "", fallbackDay = "", book = null) {
   let s = String(rawUrl || "").trim();
 
   if (s) {
-    // Unwrap markdown links like [label](url)
+    // Extract markdown target if present: [text](url)
     const md = s.match(/\[[^\]]*\]\(([^)\s]+)\)/);
     if (md) s = md[1].trim();
 
-    // Remove stray brackets/parens from corrupted bot strings
-    s = s.replace(/[\[\]()]/g, "").trim();
-
-    // If multiple https URLs exist, keep the last one
-    const httpsMatches = s.match(/https?:\/\/[^\s]+/g);
-    if (httpsMatches && httpsMatches.length) {
-      s = httpsMatches[httpsMatches.length - 1];
+    // Fix corrupted bot format: [url](url)file.pdf -> extract trailing pdf path if any
+    const pdfTail = s.match(/((?:read24x7\/)?pdfs\/[a-zA-Z0-9_/-]+\.pdf)/i);
+    if (pdfTail) {
+      s = "/" + pdfTail[1].replace(/^read24x7\//i, "");
+    } else {
+      const httpsMatches = s.match(/https?:\/\/[^\s\]\)]+/g);
+      if (httpsMatches && httpsMatches.length) {
+        s = httpsMatches[httpsMatches.length - 1];
+      }
+      s = s.replace(/[\[\]()]/g, "").trim();
     }
 
-    if (s.startsWith("read24x7/pdfs/")) s = "/" + s.slice("read24x7/".length);
     if (s.startsWith("./pdfs/")) s = s.slice(1);
     if (s.startsWith("pdfs/")) s = "/" + s;
-    if (s.startsWith("/pdfs/")) return s;
+
+    if (/^\/pdfs\/.+\.pdf($|[?#])/i.test(s)) return s;
 
     try {
       const u = new URL(s);
@@ -62,17 +65,27 @@ function normalizePdfUrl(rawUrl, fallbackTrack = "", fallbackDay = "") {
       const ok = ALLOWED_PDF_HOSTS.some(
         (h) => u.hostname === h || u.hostname.endsWith("." + h)
       );
-      return ok ? u.toString() : "";
+      if (!ok) return "";
+      if (u.hostname === "read24x7.vercel.app" && !/\/pdfs\/.+\.pdf$/i.test(u.pathname)) {
+        return "";
+      }
+      return u.toString();
     } catch {
-      // fall through to track/day fallback
+      // fall through to fallbacks
     }
   }
 
-  const t = String(fallbackTrack || "").trim().toLowerCase();
-  const d = String(fallbackDay || "").trim();
+  const t = String(fallbackTrack || book?.track || "").trim().toLowerCase();
+  const d = String(fallbackDay || book?.day || "").trim();
   if ((t === "jee" || t === "neet") && /^\d+$/.test(d)) {
     return `/pdfs/${t}/${t}_day_${d}.pdf`;
   }
+
+  if (book?.isDailySeries && book?.part && book?.category) {
+    const slug = String(book.category).trim().toLowerCase().replace(/\s+/g, "_");
+    return `/pdfs/${slug}_part_${Number(book.part)}.pdf`;
+  }
+
   return "";
 }
 
@@ -149,7 +162,7 @@ document.getElementById('modalsRoot').innerHTML = `
         <div class="form-group"><label>Author</label><input type="text" id="bAuthor" maxlength="120"></div>
         <div class="form-group"><label>Category</label><input type="text" id="bCategory" maxlength="60" placeholder="e.g. Static GK, History, JEE, NEET"></div>
         <div class="form-group"><label>Short Description</label><textarea id="bDesc" rows="2" maxlength="500"></textarea></div>
-        <div class="form-group"><label>Google Drive / Read24x7 PDF Link</label><input type="url" id="bLink" maxlength="500" placeholder="Paste PDF link"></div>
+        <div class="form-group"><label>Google Drive / Read24x7 PDF Link</label><input type="text" id="bLink" maxlength="500" placeholder="Paste PDF link or /pdfs/..."></div>
       </div>
       <button class="btn" style="width:100%;" id="submitBtn">Save &amp; Submit</button>
     </div>
@@ -396,7 +409,7 @@ function renderAll() {
   const filteredBooks = allBooks.filter(b => (activeBookCat === 'all' || (b.category && b.category.toLowerCase() === activeBookCat.toLowerCase())) && (String(b.title || '').toLowerCase().includes(q) || String(b.author || '').toLowerCase().includes(q) || (b.category && b.category.toLowerCase().includes(q))));
   document.getElementById('booksContainer').innerHTML = filteredBooks.length
     ? filteredBooks.map(b => {
-      const safePdf = normalizePdfUrl(b.pdfLink, b.track, b.day);
+      const safePdf = normalizePdfUrl(b.pdfLink, b.track, b.day, b);
       const pdfActionHtml = safePdf
         ? `<a href="${escText(safePdf)}" target="_blank" rel="noopener noreferrer nofollow" class="btn-pdf">Read / Download PDF</a>`
         : `<button type="button" class="btn-pdf" disabled style="opacity:0.6;cursor:not-allowed;">PDF Link Missing</button>`;
@@ -580,7 +593,7 @@ document.addEventListener('click', async (e) => {
     document.getElementById('bAuthor').value = item.author;
     document.getElementById('bCategory').value = item.category;
     document.getElementById('bDesc').value = item.description || '';
-    document.getElementById('bLink').value = normalizePdfUrl(item.pdfLink, item.track, item.day);
+    document.getElementById('bLink').value = normalizePdfUrl(item.pdfLink, item.track, item.day, item);
     document.getElementById('uploadModal').style.display = 'flex';
   }
 });
@@ -634,7 +647,7 @@ document.getElementById('submitBtn').onclick = async () => {
     payload.description = document.getElementById('bDesc').value.trim().slice(0, 500);
     payload.pdfLink = normalizePdfUrl(document.getElementById('bLink').value.trim());
     if (!payload.title || !payload.pdfLink) {
-      return alert("Sirf allowed HTTPS PDF links (Read24x7, Google Drive, Docs, Archive.org, Gutenberg) allow hain!");
+      return alert("Sirf allowed HTTPS PDF links (Read24x7, Google Drive, Docs, Archive.org, Gutenberg) ya /pdfs/... allow hain!");
     }
   }
   if (editId && isAdminUser()) {

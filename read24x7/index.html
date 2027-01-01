@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="google-site-verification" content="pdctqfaKcXrBn45LLDhIwwkJO2QkxtJNj_d2IergLeY" />
-  <meta name="description" content="Download free daily bilingual (English & Hinglish) short revision PDFs, Static GK notes, Current Affairs, practice quizzes, and curated books for SSC CGL, CHSL, Railway & competitive exams on Read24x7." />
+  <meta name="description" content="Download free daily bilingual (English & Hinglish) short revision PDFs, Static GK notes, Current Affairs, JEE & NEET daily notes, practice quizzes, and curated books on Read24x7." />
   <link rel="canonical" href="https://read24x7.vercel.app" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -84,7 +84,7 @@
       transition: background 0.25s, color 0.25s;
     }
 
-    .tab-pane.hidden { display: none !important; }
+    .tab-pane.hidden, .hidden { display: none !important; }
     @keyframes paneIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .pane-anim { animation: paneIn 0.2s ease-out both; }
 
@@ -189,6 +189,29 @@
     .filters { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .filter-btn { background: var(--ig-surface); border: 1px solid var(--ig-border); color: var(--ig-muted); padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
     .filter-btn.active, .filter-btn:hover { background: var(--ig-accent); color: #fff; border-color: var(--ig-accent); }
+
+    .track-card {
+      background: var(--ig-surface);
+      border: 1px solid var(--ig-border);
+      border-radius: 16px;
+      padding: 1.15rem;
+      margin-bottom: 1rem;
+    }
+    .track-card h3 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+    .track-card h4 { font-size: 0.88rem; margin: 0.75rem 0 0.35rem; color: var(--ig-accent); }
+    .track-num-box {
+      border: 1px solid var(--ig-border);
+      background: var(--ig-bg);
+      border-radius: 12px;
+      padding: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .track-card code {
+      background: var(--ig-subtle);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.85em;
+    }
 
     .quotes-grid, .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.95rem; }
     .quote-card, .book-card { background: var(--ig-surface); border: 1px solid var(--ig-border); border-radius: 16px; padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between; }
@@ -371,7 +394,19 @@
       <input type="text" id="searchInput" placeholder="Search notes, subjects, quotes...">
     </div>
 
-    <div class="subject-cards tab-pane pane-anim" data-pane="books">
+    <!-- Track Switcher: SSC / JEE Daily / NEET Daily -->
+    <div class="filters tab-pane pane-anim" data-pane="books" style="margin-bottom:0.85rem;">
+      <button type="button" class="filter-btn active" data-track="ssc" onclick="switchStudyTrack('ssc')">SSC</button>
+      <button type="button" class="filter-btn" data-track="jee" onclick="switchStudyTrack('jee')">JEE Daily</button>
+      <button type="button" class="filter-btn" data-track="neet" onclick="switchStudyTrack('neet')">NEET Daily</button>
+    </div>
+
+    <!-- JEE / NEET Daily Bilingual Notes Container -->
+    <section id="jee-neet-section" class="info-section hidden" style="margin-bottom:1rem;">
+      <div id="jeeNeetContainer">Loading notes...</div>
+    </section>
+
+    <div id="sscSubjectCards" class="subject-cards tab-pane pane-anim" data-pane="books">
       <div class="sub-tile" onclick="selectSubject('History')"><h4>History</h4><p>Ancient, Medieval, Modern</p></div>
       <div class="sub-tile" onclick="selectSubject('Indian Polity')"><h4>Indian Polity</h4><p>Constitution &amp; Articles</p></div>
       <div class="sub-tile" onclick="selectSubject('Geography')"><h4>Geography</h4><p>India &amp; World</p></div>
@@ -401,7 +436,7 @@
     <section id="about-section" class="info-section tab-pane hidden" data-pane="about">
       <h2>About Read24x7</h2>
       <div class="info-grid">
-        <div class="info-tile"><h4>Bilingual PDFs</h4><p>Short daily revision notes for SSC &amp; Railway exams.</p></div>
+        <div class="info-tile"><h4>Bilingual PDFs</h4><p>Short daily revision notes for SSC, JEE, NEET &amp; Railway exams.</p></div>
         <div class="info-tile"><h4>Practice Quizzes</h4><p>Instant score checks right after reading.</p></div>
         <div class="info-tile"><h4>Groups &amp; DM</h4><p>1-on-1 chat, study groups, and notes sharing.</p></div>
         <div class="info-tile"><h4>Appearance</h4><p>Switch themes or profile/DM wallpapers anytime.</p></div>
@@ -601,6 +636,105 @@
     const VALID_VIEWS = ['books', 'quotes', 'about', 'support'];
     let r24PendingManualLogin = false;
 
+    const escTrack = (s = '') => String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    async function loadTrackSeries(track) {
+      const sec = document.getElementById('jee-neet-section');
+      const box = document.getElementById('jeeNeetContainer');
+      const sscCards = document.getElementById('sscSubjectCards');
+      const booksSec = document.getElementById('books-section');
+      if (!sec || !box) return;
+
+      if (track === 'ssc') {
+        sec.classList.add('hidden');
+        if (sscCards) sscCards.classList.remove('hidden');
+        if (booksSec) booksSec.classList.remove('hidden');
+        return;
+      }
+
+      if (sscCards) sscCards.classList.add('hidden');
+      if (booksSec) booksSec.classList.add('hidden');
+      sec.classList.remove('hidden');
+      box.textContent = `Loading ${track.toUpperCase()} daily notes...`;
+
+      const url = track === 'jee' ? './jee-daily.json' : './neet-daily.json';
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const items = await res.json();
+        if (!Array.isArray(items) || !items.length) {
+          box.textContent = 'No notes added yet.';
+          return;
+        }
+
+        box.innerHTML = items.map((item, idx) => {
+          const conceptsHtml = (item.concepts || []).map(c =>
+            `<li style="margin-bottom:0.35rem;"><strong>EN:</strong> ${escTrack(c.en)}<br><span style="opacity:0.85;"><strong>Hinglish:</strong> ${escTrack(c.hinglish)}</span></li>`
+          ).join('');
+
+          const formulasHtml = (item.formulas || []).map(f =>
+            `<li style="margin-bottom:0.35rem;"><strong>${escTrack(f.label)}:</strong> <code>${escTrack(f.expr)}</code> — ${escTrack(f.note || '')}</li>`
+          ).join('');
+
+          const numsHtml = (item.numericals || []).map((n, nIdx) => `
+            <div class="track-num-box">
+              <div><strong>Q${nIdx + 1} (${escTrack(n.level || '')}):</strong> ${escTrack(n.questionEn)}</div>
+              <div style="opacity:0.85;font-size:0.9rem;margin-top:2px;">${escTrack(n.questionHi || '')}</div>
+              <ol style="margin:0.45rem 0 0.45rem 1.25rem;font-size:0.9rem;">${(n.steps || []).map(st => `<li>${escTrack(st)}</li>`).join('')}</ol>
+              <div><strong>Answer:</strong> ${escTrack(n.answer || '')}</div>
+              <div style="color:#D92B2B;font-size:0.84rem;margin-top:2px;"><strong>Trap:</strong> ${escTrack(n.trap || '')}</div>
+            </div>
+          `).join('');
+
+          const quizHtml = (item.quiz || []).map((q, qIdx) => `
+            <div style="margin-top:0.65rem;">
+              <div><strong>Quiz ${qIdx + 1}:</strong> ${escTrack(q.q)}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:0.35rem;">
+                ${(q.options || []).map((opt, oIdx) =>
+                  `<button type="button" class="filter-btn" onclick="checkTrackQuiz(this, ${oIdx === q.ans})">${escTrack(opt)}</button>`
+                ).join('')}
+              </div>
+              <div class="quiz-feedback" style="font-size:0.82rem;font-weight:700;margin-top:0.25rem;"></div>
+            </div>
+          `).join('');
+
+          return `
+            <article class="track-card" data-item="${idx}">
+              <h3>Day ${escTrack(item.day)} • ${escTrack(item.topic)} (${escTrack((item.subject || '').toUpperCase())})</h3>
+              <p style="opacity:0.85;font-size:0.9rem;">${escTrack(item.titleEn)} — ${escTrack(item.titleHi || '')}</p>
+              <h4>Concepts (Bilingual)</h4>
+              <ul style="margin-left:1.25rem;font-size:0.92rem;">${conceptsHtml}</ul>
+              <h4>Key Formulas</h4>
+              <ul style="margin-left:1.25rem;font-size:0.92rem;">${formulasHtml}</ul>
+              <h4>Solved Numericals</h4>
+              ${numsHtml}
+              <h4>Practice Quiz</h4>
+              ${quizHtml}
+            </article>
+          `;
+        }).join('');
+      } catch (err) {
+        box.textContent = `Notes load nahi ho paye (${err.message}).`;
+      }
+    }
+
+    window.checkTrackQuiz = function(btn, isCorrect) {
+      const wrap = btn.parentElement?.parentElement;
+      const fb = wrap?.querySelector('.quiz-feedback');
+      if (fb) {
+        fb.textContent = isCorrect ? 'Correct!' : 'Try again.';
+        fb.style.color = isCorrect ? '#16A34A' : '#DC2626';
+      }
+    };
+
+    window.switchStudyTrack = function(track) {
+      localStorage.setItem('r24_study_track', track);
+      document.querySelectorAll('[data-track]').forEach(b => b.classList.toggle('active', b.dataset.track === track));
+      loadTrackSeries(track);
+    };
+
     function setTheme(name) {
       const t = THEMES.includes(name) ? name : 'paper';
       document.body.setAttribute('data-theme', t);
@@ -650,6 +784,12 @@
         el.classList.toggle('hidden', !show);
         if (show) { el.classList.remove('pane-anim'); void el.offsetWidth; el.classList.add('pane-anim'); }
       });
+      if (targetView !== 'books') {
+        document.getElementById('jee-neet-section')?.classList.add('hidden');
+      } else {
+        const savedTrack = localStorage.getItem('r24_study_track') || 'ssc';
+        if (savedTrack !== 'ssc') loadTrackSeries(savedTrack);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -664,6 +804,7 @@
 
     function selectSubject(subj) {
       switchView('books');
+      switchStudyTrack('ssc');
       const btn = document.querySelector('[data-bcat="' + subj + '"]');
       if (btn) btn.click();
     }

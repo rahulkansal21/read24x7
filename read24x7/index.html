@@ -346,7 +346,7 @@
 <body data-theme="paper" data-profile-bg="default">
   <header>
     <div class="header-inner">
-      <a href="#books-section" class="brand-wrap" onclick="switchView('books'); return false;" title="Read24x7">
+      <a href="#books" class="brand-wrap" onclick="switchView('books'); return false;" title="Read24x7">
         <div class="brand-mark">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
@@ -596,6 +596,9 @@
 
   <script>
     const THEMES = ['paper', 'midnight', 'aurora', 'rose'];
+    const VALID_VIEWS = ['books', 'quotes', 'about', 'support'];
+    let r24PendingManualLogin = false;
+
     function setTheme(name) {
       const t = THEMES.includes(name) ? name : 'paper';
       document.body.setAttribute('data-theme', t);
@@ -632,16 +635,31 @@
       document.body.classList.remove('r24-dm-open');
     }
 
-    function switchView(view) {
+    function switchView(view, skipHash) {
+      const targetView = VALID_VIEWS.includes(view) ? view : 'books';
       hideDirectLock();
-      document.querySelectorAll('.dock-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      localStorage.setItem('r24_active_view', targetView);
+      if (!skipHash && window.location.hash !== '#' + targetView) {
+        history.replaceState(null, '', '#' + targetView);
+      }
+      document.querySelectorAll('.dock-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === targetView));
       document.querySelectorAll('[data-pane]').forEach(el => {
-        const show = el.dataset.pane.split(' ').includes(view);
+        const show = el.dataset.pane.split(' ').includes(targetView);
         el.classList.toggle('hidden', !show);
         if (show) { el.classList.remove('pane-anim'); void el.offsetWidth; el.classList.add('pane-anim'); }
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    function restoreCurrentView() {
+      const hashView = (window.location.hash || '').replace(/^#/, '').replace(/-section$/, '');
+      const savedView = localStorage.getItem('r24_active_view');
+      const initial = VALID_VIEWS.includes(hashView)
+        ? hashView
+        : (VALID_VIEWS.includes(savedView) ? savedView : 'books');
+      switchView(initial, true);
+    }
+
     function selectSubject(subj) {
       switchView('books');
       const btn = document.querySelector('[data-bcat="' + subj + '"]');
@@ -668,6 +686,7 @@
       }
     }
 
+    // Only auto-open Profile when the user explicitly clicked Sign In
     window.r24SyncAuthUser = function(firebaseUser, openDash) {
       if (!firebaseUser) {
         localStorage.removeItem('r24_session_user');
@@ -683,7 +702,10 @@
       };
       localStorage.setItem('r24_session_user', JSON.stringify(user));
       closeLoginModal();
-      if (openDash) openProfileModal();
+      if (openDash === true && r24PendingManualLogin) {
+        r24PendingManualLogin = false;
+        openProfileModal();
+      }
     };
 
     function deleteUserUpload(id) {
@@ -904,7 +926,10 @@
       const user = getSessionUser();
       if (user) {
         closeLoginModal();
-        openProfileModal();
+        if (r24PendingManualLogin) {
+          r24PendingManualLogin = false;
+          openProfileModal();
+        }
       }
     });
 
@@ -912,6 +937,7 @@
       const statusEl = document.getElementById('r24LoginStatus');
       const btn = document.getElementById('r24GoogleBtn');
       googleAuthHandled = false;
+      r24PendingManualLogin = true;
       if (btn) btn.disabled = true;
       statusEl.textContent = 'Opening Google popup...';
 
@@ -931,6 +957,7 @@
           detail: { onSuccess: (u) => { googleAuthHandled = true; window.r24SyncAuthUser(u, true); } }
         }));
       } catch (err) {
+        r24PendingManualLogin = false;
         statusEl.textContent = err?.message || 'Google popup closed or blocked. Try again.';
         return;
       } finally {
@@ -939,6 +966,7 @@
 
       setTimeout(() => {
         if (!googleAuthHandled && !getSessionUser()) {
+          r24PendingManualLogin = false;
           statusEl.textContent = 'Popup completed without session sync. Make sure updated social.js is deployed.';
         }
       }, 3000);
@@ -954,6 +982,56 @@
       }
       const gApi = window.R24Groups || window.R24Social;
       if (typeof gApi?.openCreateGroup === 'function') gApi.openCreateGroup();
+    }
+
+    function renderCustomGroupsInDm() {
+      const dm = document.querySelector('.r24-ig-dm-lock');
+      if (!dm) return;
+
+      const groups = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]');
+      let box = document.getElementById('r24CustomGroupsBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'r24CustomGroupsBox';
+        box.style.cssText = 'margin:12px;padding:12px;border-radius:14px;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.25);';
+        dm.appendChild(box);
+      }
+
+      const groupsTabActive = Array.from(dm.querySelectorAll('button, [role="tab"]'))
+        .some(el => (el.textContent || '').trim().toLowerCase() === 'groups' && (
+          el.classList.contains('active') ||
+          el.getAttribute('aria-selected') === 'true' ||
+          getComputedStyle(el).borderBottomColor === 'rgb(217, 43, 43)'
+        ));
+
+      if (!groups.length && !groupsTabActive) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.85rem;color:#F8FAFC;">Your Study Groups (${groups.length})</strong>
+          <button type="button" onclick="openCreateGroupFallback()" style="background:#D92B2B;color:#fff;border:none;border-radius:999px;padding:4px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;">+ New</button>
+        </div>
+        ${groups.length ? groups.map(g => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;margin-bottom:6px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.18);">
+            <div>
+              <div style="font-size:0.84rem;font-weight:700;color:#F8FAFC;">${g.name}</div>
+              <div style="font-size:0.72rem;color:#94A3B8;">${g.topic || 'General Study'}</div>
+            </div>
+            <button type="button" onclick="deleteCustomGroup('${g.id}')" style="background:rgba(185,28,28,0.2);color:#FCA5A5;border:1px solid rgba(248,113,113,0.35);border-radius:999px;padding:4px 9px;font-size:0.7rem;font-weight:700;cursor:pointer;">Delete</button>
+          </div>
+        `).join('') : '<div style="font-size:0.78rem;color:#94A3B8;">Abhi koi group nahi hai. + New se GC banayein.</div>'}
+      `;
+    }
+
+    function deleteCustomGroup(id) {
+      const list = JSON.parse(localStorage.getItem('r24_custom_groups') || '[]').filter(g => g.id !== id);
+      localStorage.setItem('r24_custom_groups', JSON.stringify(list));
+      renderUploadsViews();
+      renderCustomGroupsInDm();
     }
 
     async function submitFallbackGroup(e) {
@@ -995,8 +1073,17 @@
       document.getElementById('r24GroupModal').style.display = 'none';
       renderUploadsViews();
       renderProfileDashboard(null);
+      renderCustomGroupsInDm();
       alert('Study group "' + name + '" created.');
     }
+
+    window.addEventListener('r24:group-created', () => {
+      renderCustomGroupsInDm();
+      const dm = document.querySelector('.r24-ig-dm-lock');
+      const groupsBtn = Array.from(dm?.querySelectorAll('button, [role="tab"]') || [])
+        .find(el => (el.textContent || '').trim().toLowerCase() === 'groups');
+      if (groupsBtn) groupsBtn.click();
+    });
 
     function openProfileAction() {
       hideDirectLock();
@@ -1024,24 +1111,28 @@
       document.getElementById('policyModal').style.display = 'flex';
     }
 
-    // Intercept DM screen Home, + New Group, and user Profile buttons
+    // Intercept DM screen Home, + New Group, tab switches, and user Profile buttons
     document.addEventListener('click', (e) => {
       const dm = e.target.closest('.r24-ig-dm-lock');
       if (!dm) return;
-      const btn = e.target.closest('button, a');
+      const btn = e.target.closest('button, a, [role="tab"]');
       if (!btn) return;
       const txt = (btn.textContent || '').trim().toLowerCase();
 
       if (txt.includes('home')) {
         e.preventDefault();
         e.stopPropagation();
-        switchView('books');
+        switchView(localStorage.getItem('r24_active_view') || 'books');
         return;
       }
       if (txt.includes('new group')) {
         e.preventDefault();
         e.stopPropagation();
         openCreateGroupFallback();
+        return;
+      }
+      if (txt === 'groups' || txt === 'chats') {
+        setTimeout(renderCustomGroupsInDm, 80);
         return;
       }
       if (txt === 'profile') {
@@ -1118,6 +1209,7 @@
           target.classList.add('r24-ig-dm-lock');
           document.documentElement.classList.add('r24-direct-active');
           document.body.classList.add('r24-dm-open');
+          renderCustomGroupsInDm();
         } else {
           document.documentElement.classList.remove('r24-direct-active');
           document.body.classList.remove('r24-dm-open');
@@ -1136,6 +1228,7 @@
       lockDirectScreen();
     })();
 
+    restoreCurrentView();
     renderUploadsViews();
   </script>
 

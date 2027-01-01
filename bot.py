@@ -17,9 +17,9 @@ if os.path.exists(STATE_FILE):
     with open(STATE_FILE, "r", encoding="utf-8") as f:
         state = json.load(f)
 else:
-    state = {"part": 1, "jee_day": 1, "neet_day": 1}
+    state = {"part": 13, "jee_day": 1, "neet_day": 1}
 
-part_num = int(state.get("part", 1))
+part_num = int(state.get("part", 13))
 jee_day = int(state.get("jee_day", 1))
 neet_day = int(state.get("neet_day", 1))
 today_str = datetime.datetime.now().strftime("%d %b %Y")
